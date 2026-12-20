@@ -71,9 +71,25 @@ jobs:
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd genesis-ci -no-window -no-audio -no-snapshot \
             -gpu swiftshader_indirect -no-boot-anim > emulator.log 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 150 adb wait-for-device
-          timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q "^1"; do sleep 2; done'
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then tail -100 emulator.log; fi; adb emu kill || true' EXIT
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          python3 - <<'PY'
+          import subprocess
+          import time
+          subprocess.run(["adb", "wait-for-device"], timeout=150, check=True)
+          deadline = time.monotonic() + 150
+          while time.monotonic() < deadline:
+              result = subprocess.run(
+                  ["adb", "shell", "getprop", "sys.boot_completed"],
+                  capture_output=True, text=True, timeout=15,
+              )
+              if result.returncode == 0 and result.stdout.strip() == "1":
+                  break
+              time.sleep(2)
+          else:
+              raise SystemExit("Android emulator did not boot in time")
+          PY
           adb shell input keyevent 82
           adb shell wm size 1080x1920
           adb shell wm density 320
