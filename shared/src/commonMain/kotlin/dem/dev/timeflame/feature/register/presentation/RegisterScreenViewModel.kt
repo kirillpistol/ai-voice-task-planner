@@ -101,13 +101,14 @@ class RegisterScreenViewModel(
 
             if (result.isSuccess())
                 _state.update { it.copy(navigateTo = RegisterScreenNavigationOptions.MainScreen) }
-            else
+            else {
                 val message = when (result.code) {
                     ResponseCode.networkUnavailable -> UiMessageCodes.authNetworkUnavailable
                     ResponseCode.userAlreadyExists -> UiMessageCodes.trySignInOrResetPassword
                     else -> UiMessageCodes.gotErrorWhileCreatingAccount
                 }
                 _state.update { it.copy(screenState = ScreenState.Result(ResultType.FAILURE, message)) }
+            }
         }
     }
 }
