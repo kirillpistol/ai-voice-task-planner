@@ -7,16 +7,15 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,9 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dem.dev.timeflame.R
@@ -130,11 +134,22 @@ internal fun CalendarConnectionIndicator(
     val reason = stringResource(label)
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(
-                imageVector = Icons.Default.Warning,
-                contentDescription = reason,
-                tint = color.copy(alpha = opacity)
-            )
+            Canvas(
+                modifier = Modifier.size(20.dp).semantics { contentDescription = reason }
+            ) {
+                val ink = color.copy(alpha = opacity)
+                val width = 1.65.dp.toPx()
+                drawCircle(ink, radius = size.minDimension / 2f - width / 2f, style = Stroke(width))
+                val x = center.x
+                drawLine(
+                    color = ink,
+                    start = Offset(x, size.height * 0.28f),
+                    end = Offset(x, size.height * 0.53f),
+                    strokeWidth = width,
+                    cap = StrokeCap.Round
+                )
+                drawCircle(ink, radius = width * 0.57f, center = Offset(x, size.height * 0.69f))
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             Text(
