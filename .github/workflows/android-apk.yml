@@ -37,6 +37,11 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0" "platform-tools"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Test bundled robot simulations
+        run: |
+          set -o pipefail
+          python3 composeApp/src/androidMain/assets/robot_programs/companion_led_demo.py | grep -Fx '2: simulated LED = greeting'
+          python3 composeApp/src/androidMain/assets/robot_programs/companion_status_demo.py | grep -Fx 'mode=resting synthetic_battery=80%'
       - name: Test and build debug APK
         run: bash ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleDebug :composeApp:bundleRelease --stacktrace
       - name: Prepare offline emulator
@@ -92,6 +97,7 @@ jobs:
           adb shell wm density 320
           apk="$(find composeApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$apk"
+          unzip -t "$apk" assets/robot_programs/companion_led_demo.py assets/robot_programs/companion_status_demo.py
           adb install "$apk"
           python3 tools/test_android_offline_persistence.py
 

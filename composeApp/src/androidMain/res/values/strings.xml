@@ -220,4 +220,18 @@
     <string name="auth_reset_failed">Не удалось запросить ссылку для сброса. Попробуйте ещё раз.</string>
     <string name="calendar_open_local">Открыть локальный календарь</string>
     <string name="calendar_open_account">К календарю аккаунта</string>
+    <string name="tab_robots">Роботы</string>
+    <string name="robots_intro">Готовые примеры для симулятора. Приложение не подключается к устройству и не запускает код.</string>
+    <string name="robots_lights_title">Световой сценарий</string>
+    <string name="robots_lights_summary">Показывает смену состояний светодиода на трёх шагах.</string>
+    <string name="robots_status_title">Статус питомца</string>
+    <string name="robots_status_summary">Показывает состояние и условный заряд батареи на тестовых данных.</string>
+    <string name="robots_demo_tag">Python 3 · Только симулятор</string>
+    <string name="robots_preview">Посмотреть код</string>
+    <string name="robots_save">Сохранить .py</string>
+    <string name="robots_saved">Файл сохранён.</string>
+    <string name="robots_save_failed">Не удалось сохранить файл.</string>
+    <string name="robots_loading">Загружаем код…</string>
+    <string name="robots_read_failed">Не удалось открыть пример.</string>
+    <string name="robots_close">Закрыть</string>
 </resources>

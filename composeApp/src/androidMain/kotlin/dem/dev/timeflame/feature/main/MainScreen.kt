@@ -63,6 +63,7 @@ import dem.dev.timeflame.feature.main.components.EditTaskBottomSheet
 import dem.dev.timeflame.feature.main.components.ProfilePopup
 import dem.dev.timeflame.feature.main.components.TaskItem
 import dem.dev.timeflame.feature.main.components.GenesisBottomBar
+import dem.dev.timeflame.feature.main.components.RobotProgramsScreen
 import dem.dev.timeflame.feature.main.components.GenesisTasksWorkspace
 import dem.dev.timeflame.feature.main.components.GenesisServicesWorkspace
 import dem.dev.timeflame.feature.main.components.GenesisReportsWorkspace
@@ -281,6 +282,7 @@ private fun MainScreenView(
                             MainSection.SERVICES -> GenesisServicesWorkspace(
                                 modifier = Modifier.weight(1f)
                             )
+                            MainSection.ROBOTS -> RobotProgramsScreen(modifier = Modifier.weight(1f))
                             MainSection.GENESIS -> GenesisReportsWorkspace(
                                 state = state,
                                 onEvent = onEvent,

@@ -22,7 +22,7 @@ import dem.dev.timeflame.R
 import dem.dev.timeflame.feature.main.state.MainSection
 
 /**
- * Permanent four-tab navigation within the authenticated Main screen.
+ * Permanent navigation within the authenticated Main screen.
  * Does not create new activities or reset the calendar view model.
  */
 @Composable
@@ -35,7 +35,8 @@ fun GenesisBottomBar(
         Triple(MainSection.CALENDAR, R.string.tab_calendar, Icons.Default.DateRange),
         Triple(MainSection.TASKS, R.string.tab_tasks, Icons.Default.List),
         Triple(MainSection.SERVICES, R.string.tab_services, Icons.Default.GridView),
-        Triple(MainSection.GENESIS, R.string.tab_genesis, Icons.Default.GridView)
+        Triple(MainSection.GENESIS, R.string.tab_genesis, Icons.Default.GridView),
+        Triple(MainSection.ROBOTS, R.string.tab_robots, Icons.Default.GridView)
     )
     NavigationBar(
         modifier = modifier.fillMaxWidth().height(76.dp),
@@ -55,6 +56,8 @@ fun GenesisBottomBar(
                             modifier = Modifier.size(24.dp),
                             contentDescription = null
                         )
+                    } else if (section == MainSection.ROBOTS) {
+                        Icon(painterResource(R.drawable.ic_robot_programs), null, Modifier.size(24.dp))
                     } else {
                         Icon(
                             imageVector = image,

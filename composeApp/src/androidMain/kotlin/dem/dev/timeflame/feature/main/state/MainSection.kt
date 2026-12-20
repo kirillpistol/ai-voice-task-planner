@@ -8,5 +8,6 @@ enum class MainSection {
     CALENDAR,
     TASKS,
     SERVICES,
-    GENESIS
+    GENESIS,
+    ROBOTS
 }

@@ -221,5 +221,19 @@
     <string name="auth_reset_failed">Couldn’t request a reset link. Try again.</string>
     <string name="calendar_open_local">Open local calendar</string>
     <string name="calendar_open_account">Back to account calendar</string>
+    <string name="tab_robots">Robots</string>
+    <string name="robots_intro">Ready-to-use simulator examples. The app does not connect to a robot or execute code.</string>
+    <string name="robots_lights_title">LED routine</string>
+    <string name="robots_lights_summary">Shows three simulated LED states.</string>
+    <string name="robots_status_title">Companion status</string>
+    <string name="robots_status_summary">Shows the mode and battery level using synthetic readings.</string>
+    <string name="robots_demo_tag">Python 3 · Simulator only</string>
+    <string name="robots_preview">View code</string>
+    <string name="robots_save">Save .py</string>
+    <string name="robots_saved">File saved.</string>
+    <string name="robots_save_failed">Could not save the file.</string>
+    <string name="robots_loading">Loading code…</string>
+    <string name="robots_read_failed">Could not open this example.</string>
+    <string name="robots_close">Close</string>
 </resources>
 

@@ -77,6 +77,7 @@ kotlin {
 
 android {
     namespace = "dem.dev.timeflame"
+    sourceSets.named("main") { assets.srcDir("src/androidMain/assets") }
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
