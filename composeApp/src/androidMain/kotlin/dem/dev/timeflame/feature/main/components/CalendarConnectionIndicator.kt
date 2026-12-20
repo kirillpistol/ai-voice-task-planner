@@ -103,7 +103,13 @@ internal fun CalendarConnectionIndicator(
 
     val label = when {
         offline -> R.string.calendar_local_load_failed
-        networkValidated == false -> R.string.calendar_no_internet
+        // Do not mirror the OS status bar when no task load has been affected.
+        networkValidated == false ->
+            if ((loading && waitingTooLong) || (!loading && status == CalendarLoadStatus.FAILED)) {
+                R.string.calendar_no_internet
+            } else {
+                null
+            }
         loading && waitingTooLong -> R.string.calendar_connection_slow
         loading -> null
         status == CalendarLoadStatus.FAILED && networkValidated == true -> R.string.calendar_server_load_failed
