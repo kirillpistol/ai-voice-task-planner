@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.*
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +34,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
@@ -166,6 +169,12 @@ private fun FieldsSection(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = state.email.value,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Email
+            ),
             onValueChange = { onEvent(LoginScreenEvent.EmailChanged(it)) },
             placeholder = { Text(text = stringResource(R.string.email), color = MaterialTheme.colorScheme.onSurface) },
             singleLine = true,
@@ -181,6 +190,12 @@ private fun FieldsSection(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth().padding(top = 15.dp),
             value = state.password.value,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Password
+            ),
             onValueChange = { onEvent(LoginScreenEvent.PasswordChanged(it)) },
             placeholder = { Text(text = stringResource(R.string.password), color = MaterialTheme.colorScheme.onSurface) },
             singleLine = true,

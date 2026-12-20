@@ -4,6 +4,7 @@ import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -38,7 +39,7 @@ class FirebaseAuthRepository(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            Log.w("GenesisAuth", "Firebase sign-in failed: ${error.javaClass.simpleName}")
+            Log.w("GenesisAuth", "Firebase sign-in failed: ${error.safeAuthDiagnostic()}")
             Result(
                 when (error) {
                     is FirebaseNetworkException -> ResponseCode.networkUnavailable
@@ -101,3 +102,9 @@ private suspend fun <T> Task<T>.awaitResult(): T =
             }
         }
     }
+
+private fun Exception.safeAuthDiagnostic(): String {
+    val code = (this as? FirebaseAuthException)?.errorCode
+        ?.takeIf { it.matches(Regex("ERROR_[A-Z0-9_]{1,64}")) }
+    return if (code == null) javaClass.simpleName else "${javaClass.simpleName} ($code)"
+}
