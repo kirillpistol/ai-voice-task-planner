@@ -73,10 +73,17 @@ def main():
     editor = wait_node("task editor", lambda n: n.get("class") == "android.widget.EditText")
     tap(editor)
     adb("shell", "input", "text", TITLE)
-    wait_node("typed task", lambda n: matches(n, TITLE))
+    wait_node("typed task", lambda n: n.get("class") == "android.widget.EditText"
+              and (n.get("text") or "").strip() == TITLE)
+    # Dismiss the soft keyboard if it obscures the form's Create button.
+    ime = adb("shell", "dumpsys", "input_method")
+    if re.search(r"\bmInputShown=true\b", ime):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap(wait_node("enabled create button", lambda n: n.get("enabled") == "true"
                   and matches(n, "Create task", "Создать задачу")))
-    wait_node("save confirmation", lambda n: matches(n, "Task created!", "Задача создана!"))
+    # Observe the persisted task row, not a transient and locale-dependent toast.
+    wait_node("saved task in calendar", lambda n: n.get("class") != "android.widget.EditText"
+              and matches(n, TITLE))
 
     old_pid = adb("shell", "pidof", PACKAGE)
     assert old_pid
