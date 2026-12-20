@@ -21,6 +21,7 @@ sealed interface MainScreenEvent {
     data object NextMonthBtnClicked: MainScreenEvent
     data object PreviousMonthBtnClicked: MainScreenEvent
     data object CalendarViewSwitch: MainScreenEvent
+    data object RetryCalendarLoad: MainScreenEvent
     data class CalendarDayClicked(val calendarDayIndex: Int): MainScreenEvent
     data class EditTaskClicked(val task: Task): MainScreenEvent
     data class DeleteTaskClicked(val task: Task): MainScreenEvent
@@ -28,6 +29,7 @@ sealed interface MainScreenEvent {
     data object MessageDialogDismissed: MainScreenEvent
     data class SaveUpdatedTaskBtnClicked(val updatedTask: Task): MainScreenEvent
     data object EditTaskBottomSheetDismissed: MainScreenEvent
+    data object TypeNewTaskClicked: MainScreenEvent
     data object RecordNewTaskBtnClicked: MainScreenEvent
     data class NewTaskRecordingFinished(val recognizedRequest: String): MainScreenEvent
     data object NewTaskRecordingProcessing: MainScreenEvent

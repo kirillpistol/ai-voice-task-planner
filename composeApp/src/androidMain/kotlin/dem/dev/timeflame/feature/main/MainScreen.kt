@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dem.dev.timeflame.R
 import dem.dev.timeflame.feature.calendar.model.Month
+import dem.dev.timeflame.feature.main.components.CalendarConnectionIndicator
 import dem.dev.timeflame.feature.main.components.EditTaskBottomSheet
 import dem.dev.timeflame.feature.main.components.ProfilePopup
 import dem.dev.timeflame.feature.main.components.TaskItem
@@ -89,6 +90,7 @@ import dem.dev.timeflame.util.theme.DarkModeHelper
 
 @Composable
 fun MainScreen(
+    offline: Boolean = false,
     navigateTo: (Screen) -> Unit,
     popBackStack: () -> Unit
 ) {
@@ -174,6 +176,7 @@ fun MainScreen(
 
     MainScreenView(
         state = state,
+        offline = offline,
         onEvent = viewModel::onEvent
     )
 }
@@ -183,6 +186,7 @@ fun MainScreen(
 private fun MainScreenView(
     modifier: Modifier = Modifier,
     state: MainScreenState = MainScreenState(),
+    offline: Boolean = false,
     onEvent: (MainScreenEvent) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState()
@@ -225,7 +229,18 @@ private fun MainScreenView(
                     ) {
                         when (state.activeSection) {
                             MainSection.CALENDAR -> {
-                                Header()
+                                Header {
+                                    CalendarConnectionIndicator(
+                                        offline = offline,
+                                        loading = state.isCalendarLoading,
+                                        status = state.calendarLoadStatus,
+                                        onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) }
+                                    )
+                                }
+                                if (offline) {
+                                    Text(stringResource(R.string.offline_calendar_label),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 CalendarSection(
                                     modifier = Modifier.padding(top = 18.dp),
                                     state = state,
@@ -300,7 +315,7 @@ private fun MainScreenView(
                     }
                 }
 
-                GenesisBottomBar(
+                if (!offline) GenesisBottomBar(
                     selected = state.activeSection,
                     onSelected = { onEvent(MainScreenEvent.MainSectionSelected(it)) }
                 )
@@ -326,12 +341,13 @@ private fun MainScreenView(
 
 @Composable
 private fun Header(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    connectionIndicator: @Composable () -> Unit = {}
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth(0.9f)
-            .padding(top = 10.dp),
+            .padding(top = 10.dp, end = 42.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -352,6 +368,7 @@ private fun Header(
                 }
             }
         )
+        connectionIndicator()
     }
 }
 
@@ -522,8 +539,12 @@ private fun NewTaskRecordSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 50.dp, end = 40.dp),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                androidx.compose.material.TextButton(onClick = { onEvent(MainScreenEvent.TypeNewTaskClicked) }) {
+                    Text(stringResource(R.string.type_task), color = MaterialTheme.colorScheme.primary)
+                }
                 FloatingActionButton(
                     onClick = { onEvent(MainScreenEvent.RecordNewTaskBtnClicked) },
                     backgroundColor = MaterialTheme.colorScheme.primary,
@@ -563,12 +584,16 @@ private fun NewTaskRecordSection(
                 ) {
                     Text(
                         text = stringResource(
-                            if (state.isCreatingTask) R.string.voice_saving else R.string.voice_review_title
+                            when {
+                                state.isCreatingTask -> R.string.voice_saving
+                                state.voiceInputState.manual -> R.string.type_task
+                                else -> R.string.voice_review_title
+                            }
                         ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
+                    if (!state.voiceInputState.manual) Text(
                         text = stringResource(R.string.voice_review_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -606,6 +631,10 @@ private fun NewTaskRecordSection(
                             )
                         }
                     }
+                    androidx.compose.material.TextButton(
+                        onClick = { onEvent(MainScreenEvent.NewTaskRecordingDismissed) },
+                        enabled = !state.isCreatingTask
+                    ) { Text(stringResource(android.R.string.cancel), color = MaterialTheme.colorScheme.primary) }
                 }
             }
         }

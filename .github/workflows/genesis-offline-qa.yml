@@ -1,0 +1,79 @@
+name: GENESIS offline APK verification
+on:
+  push:
+    branches: [release/android-offline]
+    paths:
+      - '.github/workflows/genesis-offline-qa.yml'
+      - 'tools/test_android_offline_persistence.py'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify-existing-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify debug APK from build 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17350543565/zip" > apk.zip
+          echo '481a0fb9747501c8e5bd90ba16503d2c6027fe866b4f53ba5a2709f6213a91c2  apk.zip' | sha256sum -c
+          unzip -p apk.zip composeApp-debug.apk > genesis-debug.apk
+          test -s genesis-debug.apk
+      - name: Prepare offline emulator
+        run: |
+          export ANDROID_USER_HOME="$RUNNER_TEMP/genesis-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          printf '%s\n' "ANDROID_USER_HOME=$ANDROID_USER_HOME" "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+          "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
+          AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name avdmanager -type f | sort -V | tail -1)"
+          echo no | "$AVDMANAGER" create avd --force -n genesis-ci -p "$ANDROID_AVD_HOME/genesis-ci.avd" -k "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/genesis-ci.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx genesis-ci
+      - name: Verify guest calendar persistence on Android
+        timeout-minutes: 10
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd genesis-ci -no-window -no-audio -no-snapshot \
+            -gpu swiftshader_indirect -no-boot-anim > emulator.log 2>&1 &
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              adb logcat -b crash -d -t 200 || true
+              tail -100 emulator.log || true
+            fi
+            adb emu kill || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          python3 - <<'PY'
+          import subprocess
+          import time
+          subprocess.run(["adb", "wait-for-device"], timeout=150, check=True)
+          deadline = time.monotonic() + 150
+          while time.monotonic() < deadline:
+              result = subprocess.run(
+                  ["adb", "shell", "getprop", "sys.boot_completed"],
+                  capture_output=True, text=True, timeout=15,
+              )
+              if result.returncode == 0 and result.stdout.strip() == "1":
+                  break
+              time.sleep(2)
+          else:
+              raise SystemExit("Android emulator did not boot in time")
+          PY
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 320
+          adb install genesis-debug.apk
+          python3 tools/test_android_offline_persistence.py

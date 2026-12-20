@@ -6,5 +6,6 @@ enum class RecordingState {
 
 data class VoiceInputState(
     val recordingState: RecordingState = RecordingState.Idle,
-    val currentRecognizedText: String = ""
+    val currentRecognizedText: String = "",
+    val manual: Boolean = false
 )

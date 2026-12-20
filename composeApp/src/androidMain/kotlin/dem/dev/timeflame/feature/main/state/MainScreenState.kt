@@ -20,9 +20,12 @@ data class MainScreenState(
     val genesisWorkspace: GenesisWorkspaceState = GenesisWorkspaceState(),
     val isCalendarLoading: Boolean = false,
     val hasLoadedTasks: Boolean = false,
+    val calendarLoadStatus: CalendarLoadStatus = CalendarLoadStatus.NOT_CHECKED,
     val isSavingTask: Boolean = false,
     val isCreatingTask: Boolean = false,
     val selectedTaskToEdit: Task? = null,
     val profileContextMenuOpened: Boolean = false,
     val logoutRequested: Boolean = false
 )
+
+enum class CalendarLoadStatus { NOT_CHECKED, LOADED, SLOW, FAILED }

@@ -48,6 +48,7 @@ import dem.dev.timeflame.util.theme.DarkModeHelper
 fun LoginScreen(
     modifier: Modifier = Modifier,
     navigateTo: (Screen) -> Unit,
+    onContinueOffline: () -> Unit,
     clearBackStack: () -> Unit
 ) {
     val viewModel = koinViewModel<LoginScreenViewModel>()
@@ -73,7 +74,8 @@ fun LoginScreen(
         LoginScreenView(
             modifier = modifier,
             state = state,
-            onEvent = viewModel::onEvent
+            onEvent = viewModel::onEvent,
+            onContinueOffline = onContinueOffline
         )
     }
 }
@@ -83,6 +85,7 @@ private fun LoginScreenView(
     modifier: Modifier = Modifier,
     state: LoginScreenState = LoginScreenState(),
     onEvent: (LoginScreenEvent) -> Unit = {},
+    onContinueOffline: () -> Unit = {}
 ) {
     (state.screenState as? ScreenState.Result)?.let { result ->
         val messageType = when (result.resultType) {
@@ -108,6 +111,7 @@ private fun LoginScreenView(
         LoginScreenFooter(
             modifier = Modifier,
             isLoading = state.screenState is ScreenState.Loading,
+            onContinueOffline = onContinueOffline,
             onEvent = onEvent
         )
     }
@@ -215,6 +219,7 @@ private fun FieldsSection(
 private fun LoginScreenFooter(
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
+    onContinueOffline: () -> Unit,
     onEvent: (LoginScreenEvent) -> Unit = {}
 ) {
     val noAccountText = buildAnnotatedString {
@@ -253,6 +258,9 @@ private fun LoginScreenFooter(
             }
         }
 
+        TextButton(onClick = onContinueOffline, enabled = !isLoading) {
+            Text(text = stringResource(R.string.continue_offline), color = MaterialTheme.colorScheme.primary)
+        }
         Divider(modifier = Modifier.fillMaxWidth(0.6f).padding(top = 15.dp))
         Text(
             text = noAccountText,

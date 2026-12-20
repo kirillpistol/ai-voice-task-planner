@@ -1,5 +1,6 @@
 package dem.dev.timeflame.feature.main
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,6 +15,7 @@ import dem.dev.timeflame.domain.model.Task
 import dem.dev.timeflame.domain.repository.UserRepository
 import dem.dev.timeflame.feature.calendar.model.Month
 import dem.dev.timeflame.feature.calendar.usecase.LoadCalendarForMonthUseCase
+import dem.dev.timeflame.feature.main.state.CalendarLoadStatus
 import dem.dev.timeflame.feature.main.state.MainScreenState
 import dem.dev.timeflame.feature.main.state.MainSection
 import dem.dev.timeflame.feature.main.state.GenesisWorkspaceNotice
@@ -43,6 +45,9 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
+
+internal const val CALENDAR_SLOW_RESPONSE_MS = 3_000L
 
 class MainScreenViewModel(
     private val localAuthManager: LocalAuthManager,
@@ -57,7 +62,7 @@ class MainScreenViewModel(
     // Show the local month immediately even before the first network response.
     private val _state = MutableStateFlow(MainScreenState(currentMonth = Month.current()))
     val state = _state.asStateFlow()
-    private var calendarRequestId = 0
+    private val calendarRequestId = AtomicInteger()
 
     private fun selectionKey(): String = "genesis.calendar.day.${localAuthManager.getCurrentUser()?.id ?: "guest"}"
 
@@ -136,6 +141,7 @@ class MainScreenViewModel(
             }
             is MainScreenEvent.CalendarDayClicked -> onCalendarDayClicked(event.calendarDayIndex)
             MainScreenEvent.CalendarViewSwitch -> onCalendarViewSwitched()
+            MainScreenEvent.RetryCalendarLoad -> _state.value.currentMonth?.let(::loadTasks)
             is MainScreenEvent.DeleteTaskClicked -> onDeleteTaskClicked(event.task)
             is MainScreenEvent.EditTaskClicked -> onEditTaskClicked(event.task)
             MainScreenEvent.NextMonthBtnClicked -> onNextMonthClicked()
@@ -144,6 +150,9 @@ class MainScreenViewModel(
             MainScreenEvent.MessageDialogDismissed -> onMessageDialogDismissed()
             is MainScreenEvent.SaveUpdatedTaskBtnClicked -> onSaveUpdatedTaskBtnClicked(event.updatedTask)
             MainScreenEvent.EditTaskBottomSheetDismissed -> onEditTaskBottomSheetDismissed()
+            MainScreenEvent.TypeNewTaskClicked -> _state.update {
+                it.copy(voiceInputState = VoiceInputState(RecordingState.RecordingFinished, manual = true))
+            }
             MainScreenEvent.RecordNewTaskBtnClicked -> onRecordNewTaskBtnClicked()
             is MainScreenEvent.NewTaskRecordingFinished -> onNewTaskRecordingFinished(event.recognizedRequest)
             MainScreenEvent.NewTaskRecordingProcessing -> onNewTaskRecordingProcessing()
@@ -450,24 +459,46 @@ class MainScreenViewModel(
 
     
     private fun onTaskStatusChangeClicked(task: Task) {
-        val updatedTask = task.copy(completed = !task.completed)
-        val currentMonthDaysUpdated = _state.value.copy().currentMonth?.days?.map {
-            val index = it.tasks.indexOf(task)
-            if (index == -1) return@map it
-            val newTasks = it.tasks.map { currTask ->
-                if (currTask.id == updatedTask.id) updatedTask
-                else currTask
-            }.toMutableList()
-
-            return@map it.copy(tasks = newTasks)
-        } ?: listOf()
-
-        _state.update {
-            it.copy(currentMonth = it.currentMonth?.copy(days = currentMonthDaysUpdated.toMutableList()))
+        if (_state.value.isSavingTask) return
+        _state.update { it.copy(isSavingTask = true) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val updatedTask = task.copy(completed = !task.completed)
+            try {
+                if (updateTaskUseCase(updatedTask).isSuccess()) {
+                    _state.update { old ->
+                        val month = old.currentMonth ?: return@update old
+                        val days = month.days.map { day ->
+                            day.copy(tasks = day.tasks.map {
+                                if (it.id == updatedTask.id) updatedTask else it
+                            }.toMutableList())
+                        }.toMutableList()
+                        val selected = days.getOrNull(old.selectedDayIndex) ?: old.selectedDay
+                        old.copy(currentMonth = month.copy(days = days), selectedDay = selected)
+                    }
+                    // Supersede any load that started before the write finished.
+                    _state.value.currentMonth?.let { loadTasks(it) }
+                } else {
+                    showTaskStatusSaveError()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("GenesisTasks", "Task status save failed: ${e.javaClass.simpleName}")
+                showTaskStatusSaveError()
+            } finally {
+                _state.update { it.copy(isSavingTask = false) }
+            }
         }
-
-        updateTaskStatus(updatedTask)
     }
+
+    private fun showTaskStatusSaveError() {
+        _state.update {
+            it.copy(screenState = ScreenState.Result(
+                ResultType.FAILURE, UiMessageCodes.gotAnErrorWhileCreatingTask
+            ))
+        }
+    }
+
     private fun onEditTaskBottomSheetDismissed() {
         if (!_state.value.isSavingTask) {
             _state.update { it.copy(selectedTaskToEdit = null) }
@@ -475,12 +506,13 @@ class MainScreenViewModel(
     }
 
     private fun loadTasks(month: Month) {
-        val requestId = ++calendarRequestId
+        val requestId = calendarRequestId.incrementAndGet()
+        val startedAt = SystemClock.elapsedRealtime()
         _state.update { it.copy(isCalendarLoading = true) }
         viewModelScope.launch(Dispatchers.IO) {
             val user = localAuthManager.getCurrentUser()
             if (user == null) {
-                if (requestId == calendarRequestId) {
+                if (requestId == calendarRequestId.get()) {
                     _state.update {
                         it.copy(isCalendarLoading = false, hasLoadedTasks = true, screenState = ScreenState.Result(
                             ResultType.FAILURE, UiMessageCodes.gotErrorWhenGettingLocalUserId
@@ -489,16 +521,29 @@ class MainScreenViewModel(
                 }
                 return@launch
             }
-            val result = loadCalendarForMonthUseCase(user.id, month)
-            if (requestId != calendarRequestId) return@launch
+            val result = try {
+                loadCalendarForMonthUseCase(user.id, month)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("GenesisCalendar", "Task load failed: ${e.javaClass.simpleName}")
+                null
+            }
+            if (requestId != calendarRequestId.get()) return@launch
 
-            if (result.isSuccess()) {
+            if (result != null && result.isSuccess()) {
+                val status = if (SystemClock.elapsedRealtime() - startedAt >= CALENDAR_SLOW_RESPONSE_MS) {
+                    CalendarLoadStatus.SLOW
+                } else {
+                    CalendarLoadStatus.LOADED
+                }
                 // Rebuild fresh days: loading into the old mutable Month would duplicate tasks.
                 val refreshed = Month.byNumberAndYear(month.number, month.year) ?: month
                 refreshed.sortTasksByDays(result.data.orEmpty())
                 _state.update { old ->
-                    if (old.currentMonth?.year != month.year || old.currentMonth?.number != month.number) {
-                        old.copy(isCalendarLoading = false, hasLoadedTasks = true)
+                    if (requestId != calendarRequestId.get() ||
+                        old.currentMonth?.year != month.year || old.currentMonth?.number != month.number) {
+                        old
                     } else {
                         val chosen = old.selectedDay.day.dayOfMonth.coerceIn(1, refreshed.days.size)
                         val index = chosen - 1
@@ -506,15 +551,18 @@ class MainScreenViewModel(
                             currentMonth = refreshed,
                             selectedDayIndex = index,
                             selectedDay = refreshed.days[index],
-                            isCalendarLoading = false, hasLoadedTasks = true
+                            isCalendarLoading = false, hasLoadedTasks = true,
+                            calendarLoadStatus = status
                         )
                     }
                 }
             } else {
                 _state.update {
-                    it.copy(isCalendarLoading = false, hasLoadedTasks = true, screenState = ScreenState.Result(
-                        ResultType.FAILURE, UiMessageCodes.gotErrorLoadingTasks
-                    ))
+                    if (requestId != calendarRequestId.get()) it else it.copy(
+                        isCalendarLoading = false,
+                        hasLoadedTasks = true,
+                        calendarLoadStatus = CalendarLoadStatus.FAILED
+                    )
                 }
             }
         }
@@ -548,10 +596,6 @@ class MainScreenViewModel(
                 )
             }
         }
-    }
-
-    private fun updateTaskStatus(task: Task) = viewModelScope.launch(Dispatchers.IO) {
-        updateTaskUseCase(task)
     }
 
     private fun restoreCalendar() {
@@ -615,6 +659,10 @@ class MainScreenViewModel(
 
 
     private fun loadCurrentUser() = localAuthManager.getCurrentUser()?.let {
+        if (it.id == dem.dev.timeflame.data.repository.OFFLINE_USER_ID) {
+            _state.update { state -> state.copy(currentUser = dem.dev.timeflame.domain.model.User(id = it.id, name = "", email = "")) }
+            return@let
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val result = userRepository.getUserById(it.id)
             if (result.isSuccess())

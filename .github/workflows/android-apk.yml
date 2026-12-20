@@ -3,12 +3,13 @@ name: Android debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, release/android-offline]
     paths:
       - '.github/workflows/android-apk.yml'
       - 'composeApp/**'
       - 'shared/**'
       - 'gradle/**'
+      - 'tools/test_android_offline_persistence.py'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
@@ -28,21 +29,85 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android SDK 35
+      - name: Install Android SDK 36
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0" "platform-tools"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Test and build debug APK
-        run: bash ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleDebug --stacktrace
+        run: bash ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleDebug :composeApp:bundleRelease --stacktrace
+      - name: Prepare offline emulator
+        run: |
+          export ANDROID_USER_HOME="$RUNNER_TEMP/genesis-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          printf '%s\n' "ANDROID_USER_HOME=$ANDROID_USER_HOME" "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+          "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
+          AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name avdmanager -type f | sort -V | tail -1)"
+          echo no | "$AVDMANAGER" create avd --force -n genesis-ci -p "$ANDROID_AVD_HOME/genesis-ci.avd" -k "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/genesis-ci.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx genesis-ci
+      - name: Verify guest calendar persistence on Android
+        timeout-minutes: 10
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd genesis-ci -no-window -no-audio -no-snapshot \
+            -gpu swiftshader_indirect -no-boot-anim > emulator.log 2>&1 &
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              adb logcat -b crash -d -t 200 || true
+              tail -100 emulator.log || true
+            fi
+            adb emu kill || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          python3 - <<'PY'
+          import subprocess
+          import time
+          subprocess.run(["adb", "wait-for-device"], timeout=150, check=True)
+          deadline = time.monotonic() + 150
+          while time.monotonic() < deadline:
+              result = subprocess.run(
+                  ["adb", "shell", "getprop", "sys.boot_completed"],
+                  capture_output=True, text=True, timeout=15,
+              )
+              if result.returncode == 0 and result.stdout.strip() == "1":
+                  break
+              time.sleep(2)
+          else:
+              raise SystemExit("Android emulator did not boot in time")
+          PY
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 320
+          apk="$(find composeApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$apk"
+          adb install "$apk"
+          python3 tools/test_android_offline_persistence.py
+
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: PISTOL-GENESIS-debug-APK
           path: composeApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unsigned release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: PISTOL-GENESIS-unsigned-release-AAB
+          path: composeApp/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14
