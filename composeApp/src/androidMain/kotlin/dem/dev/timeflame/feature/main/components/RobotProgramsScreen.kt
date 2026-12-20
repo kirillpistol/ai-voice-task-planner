@@ -74,10 +74,21 @@ private enum class RobotGroup(
         listOf(DemoProgram.LIGHTS, DemoProgram.STATUS))
 }
 
+private enum class RobotCategory(
+    @StringRes val title: Int,
+    @StringRes val emptyMessage: Int? = null,
+    val groups: List<RobotGroup> = emptyList()
+) {
+    DOGS(R.string.robots_category_dogs, groups = RobotGroup.entries),
+    DRONES(R.string.robots_category_drones, R.string.robots_category_drones_empty),
+    HUMANOIDS(R.string.robots_category_humanoids, R.string.robots_category_humanoids_empty)
+}
+
 @Composable
 internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
+    var expandedCategory by rememberSaveable { mutableStateOf<String?>(RobotCategory.DOGS.name) }
     var expandedGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingFile by rememberSaveable { mutableStateOf<String?>(null) }
@@ -116,58 +127,91 @@ internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
             Text(stringResource(R.string.tab_robots), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.robots_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(RobotGroup.entries, key = { it.name }) { group ->
-            val expanded = expandedGroup == group.name
-            val stateLabel = stringResource(if (expanded) R.string.robots_expanded else R.string.robots_collapsed)
-            Card(modifier = Modifier.fillMaxWidth()) {
+        for (category in RobotCategory.entries) {
+            item(key = "category-" + category.name) {
+                val expanded = expandedCategory == category.name
+                val label = stringResource(if (expanded) R.string.robots_expanded else R.string.robots_collapsed)
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .semantics { stateDescription = stateLabel }
-                        .clickable(role = Role.Button) { expandedGroup = if (expanded) null else group.name }
-                        .padding(16.dp),
+                        .semantics { stateDescription = label }
+                        .clickable(role = Role.Button) {
+                            expandedCategory = if (expanded) null else category.name
+                            expandedGroup = null
+                        }
+                        .padding(vertical = 12.dp, horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(stringResource(group.title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(group.subtitle), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    Text(stringResource(category.title), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f))
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
                         modifier = Modifier.rotate(if (expanded) 180f else 0f))
                 }
-                if (expanded) {
-                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (group == RobotGroup.GO2) {
-                            Text(stringResource(R.string.robots_go2_info), style = MaterialTheme.typography.bodyMedium)
-                            Go2DemoStatus()
+            }
+            if (expandedCategory == category.name) {
+                if (category.groups.isEmpty()) {
+                    item(key = "empty-" + category.name) {
+                        Text(
+                            text = stringResource(requireNotNull(category.emptyMessage)),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                items(category.groups, key = { "group-" + it.name }) { group ->
+                    val expanded = expandedGroup == group.name
+                    val stateLabel = stringResource(if (expanded) R.string.robots_expanded else R.string.robots_collapsed)
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .semantics { stateDescription = stateLabel }
+                                .clickable(role = Role.Button) { expandedGroup = if (expanded) null else group.name }
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(stringResource(group.title), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(group.subtitle), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
+                                modifier = Modifier.rotate(if (expanded) 180f else 0f))
                         }
-                        HorizontalDivider()
-                        Text(stringResource(R.string.robots_programs_title), style = MaterialTheme.typography.titleSmall)
-                        for (program in group.programs) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(program.title), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(program.summary), style = MaterialTheme.typography.bodySmall)
-                                Text(stringResource(program.compatibility), style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TextButton(onClick = { preview = program.file }) {
-                                        Text(stringResource(R.string.robots_preview))
-                                    }
-                                    OutlinedButton(
-                                        enabled = pendingFile == null && !exportInProgress,
-                                        onClick = {
-                                            exportMessage = null
-                                            pendingFile = program.file
-                                            try {
-                                                export.launch(program.file)
-                                            } catch (_: android.content.ActivityNotFoundException) {
-                                                pendingFile = null
-                                                exportMessage = R.string.robots_save_failed
+                        if (expanded) {
+                            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (group == RobotGroup.GO2) {
+                                    Text(stringResource(R.string.robots_go2_info), style = MaterialTheme.typography.bodyMedium)
+                                    Go2DemoStatus()
+                                }
+                                HorizontalDivider()
+                                Text(stringResource(R.string.robots_programs_title), style = MaterialTheme.typography.titleSmall)
+                                for (program in group.programs) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(stringResource(program.title), style = MaterialTheme.typography.titleSmall)
+                                        Text(stringResource(program.summary), style = MaterialTheme.typography.bodySmall)
+                                        Text(stringResource(program.compatibility), style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            TextButton(onClick = { preview = program.file }) {
+                                                Text(stringResource(R.string.robots_preview))
                                             }
+                                            OutlinedButton(
+                                                enabled = pendingFile == null && !exportInProgress,
+                                                onClick = {
+                                                    exportMessage = null
+                                                    pendingFile = program.file
+                                                    try {
+                                                        export.launch(program.file)
+                                                    } catch (_: android.content.ActivityNotFoundException) {
+                                                        pendingFile = null
+                                                        exportMessage = R.string.robots_save_failed
+                                                    }
+                                                }
+                                            ) { Text(stringResource(R.string.robots_save)) }
                                         }
-                                    ) { Text(stringResource(R.string.robots_save)) }
+                                    }
                                 }
                             }
                         }
