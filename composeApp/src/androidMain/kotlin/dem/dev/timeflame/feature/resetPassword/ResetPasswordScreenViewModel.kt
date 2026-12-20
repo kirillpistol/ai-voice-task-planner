@@ -2,6 +2,7 @@ package dem.dev.timeflame.feature.resetPassword
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dem.dev.timeflame.domain.model.ResponseCode
 import dem.dev.timeflame.feature.resetPassword.usecase.ResetPasswordUseCase
 import dem.dev.timeflame.util.state.ResultType
 import dem.dev.timeflame.util.state.ScreenState
@@ -43,6 +44,10 @@ class ResetPasswordScreenViewModel(
         if (res.isSuccess())
             _state.update { it.copy(screenState = ScreenState.Result(ResultType.SUCCESS, UiMessageCodes.passwordWasSentToYourEmail)) }
         else
-            _state.update { it.copy(screenState = ScreenState.Result(ResultType.FAILURE, UiMessageCodes.thereIsNoUserWithThisEmail))}
+            _state.update { it.copy(screenState = ScreenState.Result(
+                ResultType.FAILURE,
+                if (res.code == ResponseCode.networkUnavailable) UiMessageCodes.authNetworkUnavailable
+                else UiMessageCodes.passwordResetRequestFailed
+            ))}
     }
 }

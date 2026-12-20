@@ -41,6 +41,9 @@ fun getMessage(messageCode: Int?): String {
         UiMessageCodes.voiceLanguageUnavailable -> stringResource(R.string.voice_language_unavailable)
         UiMessageCodes.voiceAudioFailed -> stringResource(R.string.voice_audio_failed)
         UiMessageCodes.voiceTimedOut -> stringResource(R.string.voice_timed_out)
+        UiMessageCodes.authNetworkUnavailable -> stringResource(R.string.auth_network_unavailable)
+        UiMessageCodes.trySignInOrResetPassword -> stringResource(R.string.auth_try_sign_in_or_reset)
+        UiMessageCodes.passwordResetRequestFailed -> stringResource(R.string.auth_reset_failed)
         else -> stringResource(R.string.unexpected_error)
     }
 }

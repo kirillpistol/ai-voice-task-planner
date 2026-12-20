@@ -2,7 +2,11 @@ package dem.dev.timeflame.data.repository
 
 import android.util.Log
 import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.UserProfileChangeRequest
 import dem.dev.timeflame.domain.model.AuthenticationRequest
 import dem.dev.timeflame.domain.model.AuthenticationResponse
@@ -12,6 +16,7 @@ import dem.dev.timeflame.domain.model.Result
 import dem.dev.timeflame.domain.repository.AuthRepository
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Android sign-in and sign-up use Firebase Auth, not the discontinued v1 server. */
@@ -30,9 +35,19 @@ class FirebaseAuthRepository(
                 ?: error("Firebase returned no ID token")
 
             Result(ResponseCode.ok, AuthenticationResponse(idToken, user.uid))
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             Log.w("GenesisAuth", "Firebase sign-in failed: ${error.javaClass.simpleName}")
-            Result(ResponseCode.wrongCredentials, null)
+            Result(
+                when (error) {
+                    is FirebaseNetworkException -> ResponseCode.networkUnavailable
+                    is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException ->
+                        ResponseCode.wrongCredentials
+                    else -> ResponseCode.badRequest
+                },
+                null
+            )
         }
 
     override suspend fun register(registrationRequest: RegistrationRequest): Result<AuthenticationResponse> =
@@ -48,6 +63,8 @@ class FirebaseAuthRepository(
                     .setDisplayName(registrationRequest.name.trim())
                     .build()
                 user.updateProfile(displayName).awaitResult()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 Log.w("GenesisAuth", "Profile update skipped: ${error.javaClass.simpleName}")
             }
@@ -56,9 +73,18 @@ class FirebaseAuthRepository(
                 ?: error("Firebase returned no ID token")
 
             Result(ResponseCode.created, AuthenticationResponse(idToken, user.uid))
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             Log.w("GenesisAuth", "Firebase registration failed: ${error.javaClass.simpleName}")
-            Result(ResponseCode.badRequest, null)
+            Result(
+                when (error) {
+                    is FirebaseNetworkException -> ResponseCode.networkUnavailable
+                    is FirebaseAuthUserCollisionException -> ResponseCode.userAlreadyExists
+                    else -> ResponseCode.badRequest
+                },
+                null
+            )
         }
 }
 

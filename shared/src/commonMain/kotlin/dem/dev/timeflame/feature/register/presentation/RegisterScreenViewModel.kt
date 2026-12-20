@@ -1,5 +1,6 @@
 package dem.dev.timeflame.feature.register.presentation
 
+import dem.dev.timeflame.domain.model.ResponseCode
 import dem.dev.timeflame.feature.register.navigation.RegisterScreenNavigationOptions
 import dem.dev.timeflame.feature.register.usecase.RegisterUseCase
 import dem.dev.timeflame.util.state.ResultType
@@ -101,7 +102,12 @@ class RegisterScreenViewModel(
             if (result.isSuccess())
                 _state.update { it.copy(navigateTo = RegisterScreenNavigationOptions.MainScreen) }
             else
-                _state.update { it.copy(screenState = ScreenState.Result(ResultType.FAILURE, UiMessageCodes.gotErrorWhileCreatingAccount)) }
+                val message = when (result.code) {
+                    ResponseCode.networkUnavailable -> UiMessageCodes.authNetworkUnavailable
+                    ResponseCode.userAlreadyExists -> UiMessageCodes.trySignInOrResetPassword
+                    else -> UiMessageCodes.gotErrorWhileCreatingAccount
+                }
+                _state.update { it.copy(screenState = ScreenState.Result(ResultType.FAILURE, message)) }
         }
     }
 }

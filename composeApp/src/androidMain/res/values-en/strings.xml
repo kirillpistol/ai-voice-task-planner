@@ -13,7 +13,7 @@
     <string name="email">Email</string>
     <string name="password">Password</string>
     <string name="logging_in">Logging into your account</string>
-    <string name="error_logging_in_check_your_cred">Login error. Check your credentials</string>
+    <string name="error_logging_in_check_your_cred">Couldn’t sign in. Check your email and password or select Forgot password.</string>
     <string name="name">Name</string>
     <string name="already_have_an_account_q">Already have an account?</string>
     <string name="register">Register</string>
@@ -28,11 +28,11 @@
 
     <string name="reset_password">Reset password</string>
     <string name="set_your_email">Enter your email</string>
-    <string name="will_send_new_password">We will send a new password to it</string>
+    <string name="will_send_new_password">We’ll send a link to reset your password</string>
     <string name="send">Send</string>
 
-    <string name="sending_new_password">Sending you a new password..</string>
-    <string name="password_was_sent">The password was sent to your email</string>
+    <string name="sending_new_password">Requesting a reset link…</string>
+    <string name="password_was_sent">If an account exists, we’ll email a password reset link.</string>
     <string name="there_is_no_user">No user exists with this email</string>
 
     <string name="your">Your</string>
@@ -212,5 +212,8 @@
     <string name="calendar_connection_unknown">Could not load tasks</string>
     <string name="calendar_local_load_failed">Could not load tasks stored on this device</string>
     <string name="calendar_connection_retry">Retry</string>
+    <string name="auth_network_unavailable">Couldn’t reach the sign-in service. Check your connection and try again.</string>
+    <string name="auth_try_sign_in_or_reset">Couldn’t create the account. Try signing in or resetting your password.</string>
+    <string name="auth_reset_failed">Couldn’t request a reset link. Try again.</string>
 </resources>
 

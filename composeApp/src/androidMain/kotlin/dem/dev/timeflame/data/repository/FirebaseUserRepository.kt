@@ -2,13 +2,16 @@ package dem.dev.timeflame.data.repository
 
 import android.util.Log
 import com.google.android.gms.tasks.Task as GoogleTask
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import dem.dev.timeflame.domain.model.ResponseCode
 import dem.dev.timeflame.domain.model.Result
 import dem.dev.timeflame.domain.model.User
 import dem.dev.timeflame.domain.repository.UserRepository
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** User profile and password reset come from Firebase until v2 profile endpoints exist. */
@@ -28,9 +31,17 @@ class FirebaseUserRepository(
         auth.sendPasswordResetEmail(email.trim()).awaitFirebase().let {
             Result(ResponseCode.ok, Unit)
         }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: FirebaseAuthInvalidUserException) {
+        // Use the same user-facing outcome for an unknown account.
+        Result(ResponseCode.ok, Unit)
     } catch (error: Exception) {
         Log.w("GenesisAuth", "Password reset failed: ${error.javaClass.simpleName}")
-        Result(ResponseCode.badRequest, null)
+        Result(
+            if (error is FirebaseNetworkException) ResponseCode.networkUnavailable else ResponseCode.badRequest,
+            null
+        )
     }
 
     override suspend fun saveUserDeviceToken(userId: String, deviceToken: String): Result<Unit> {

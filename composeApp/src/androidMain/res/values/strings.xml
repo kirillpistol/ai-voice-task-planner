@@ -12,7 +12,7 @@
     <string name="email">Email</string>
     <string name="password">Пароль</string>
     <string name="logging_in">Входим в аккаунт</string>
-    <string name="error_logging_in_check_your_cred">Ошибка входа в аккаунт. Проверьте введенные данные</string>
+    <string name="error_logging_in_check_your_cred">Ошибка входа. Проверьте почту и пароль или нажмите «Забыли пароль?».</string>
     <string name="name">Имя</string>
     <string name="already_have_an_account_q">Уже есть аккаунт?</string>
     <string name="register">Зарегистрироваться</string>
@@ -27,11 +27,11 @@
 
     <string name="reset_password">Сброс пароля</string>
     <string name="set_your_email">Укажите вашу почту</string>
-    <string name="will_send_new_password">Отправим на нее новый пароль</string>
+    <string name="will_send_new_password">Отправим ссылку для сброса пароля</string>
     <string name="send">Отправить</string>
 
-    <string name="sending_new_password">Отправляем вам новый пароль..</string>
-    <string name="password_was_sent">Пароль был отправлен на вашу почту</string>
+    <string name="sending_new_password">Запрашиваем ссылку для сброса…</string>
+    <string name="password_was_sent">Если аккаунт существует, придёт письмо со ссылкой для сброса пароля.</string>
     <string name="there_is_no_user">Пользователя с таким email-ом не существует</string>
 
     <string name="your">Ваши</string>
@@ -211,4 +211,7 @@
     <string name="calendar_connection_unknown">Не удалось загрузить задачи</string>
     <string name="calendar_local_load_failed">Не удалось прочитать задачи на устройстве</string>
     <string name="calendar_connection_retry">Повторить</string>
+    <string name="auth_network_unavailable">Не удалось связаться со службой входа. Проверьте подключение и повторите.</string>
+    <string name="auth_try_sign_in_or_reset">Не удалось создать аккаунт. Попробуйте войти или сбросить пароль.</string>
+    <string name="auth_reset_failed">Не удалось запросить ссылку для сброса. Попробуйте ещё раз.</string>
 </resources>

@@ -40,4 +40,7 @@ object UiMessageCodes {
     const val voiceLanguageUnavailable = 31
     const val voiceAudioFailed = 32
     const val voiceTimedOut = 33
+    const val authNetworkUnavailable = 34
+    const val trySignInOrResetPassword = 35
+    const val passwordResetRequestFailed = 36
 }

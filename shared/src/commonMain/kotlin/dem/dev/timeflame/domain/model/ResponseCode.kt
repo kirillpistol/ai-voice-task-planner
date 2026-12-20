@@ -10,4 +10,5 @@ object ResponseCode {
     const val userAlreadyExists = 470
     const val notFound = 481
     const val wrongCredentials = 482
+    const val networkUnavailable = 503
 }

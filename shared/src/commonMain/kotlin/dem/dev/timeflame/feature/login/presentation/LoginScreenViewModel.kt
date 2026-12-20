@@ -1,6 +1,7 @@
 package dem.dev.timeflame.feature.login.presentation
 
 import dem.dev.timeflame.domain.manager.LocalAuthManager
+import dem.dev.timeflame.domain.model.ResponseCode
 import dem.dev.timeflame.feature.login.usecase.LoginUseCase
 import dem.dev.timeflame.util.state.ResultType
 import dem.dev.timeflame.util.state.ScreenState
@@ -44,7 +45,11 @@ class LoginScreenViewModel(
             _state.update { it.copy(navigateTo = LoginScreenNavigateOption.MainScreen) }
         else
             _state.update { it.copy(
-                screenState = ScreenState.Result(ResultType.FAILURE, UiMessageCodes.gotErrorLoggingInCheckYourCred)
+                screenState = ScreenState.Result(
+                    ResultType.FAILURE,
+                    if (result.code == ResponseCode.networkUnavailable) UiMessageCodes.authNetworkUnavailable
+                    else UiMessageCodes.gotErrorLoggingInCheckYourCred
+                )
             ) }
     }
 
