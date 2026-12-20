@@ -42,7 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-private fun validatedInternet(context: Context) = callbackFlow<Boolean?> {
+internal fun validatedInternet(context: Context) = callbackFlow<Boolean?> {
     val manager = context.getSystemService(ConnectivityManager::class.java)
     if (manager == null) {
         trySend(null)

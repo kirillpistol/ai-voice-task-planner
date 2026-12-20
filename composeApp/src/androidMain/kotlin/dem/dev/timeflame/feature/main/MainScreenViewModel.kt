@@ -11,6 +11,7 @@ import dem.dev.timeflame.data.repository.GenesisWorkspaceClient
 import dem.dev.timeflame.data.repository.GenesisMemoryResponse
 import dem.dev.timeflame.feature.main.state.GenesisModuleOutput
 import dem.dev.timeflame.feature.main.state.GenesisPendingRule
+import dem.dev.timeflame.domain.model.ResponseCode
 import dem.dev.timeflame.domain.model.Task
 import dem.dev.timeflame.domain.repository.UserRepository
 import dem.dev.timeflame.feature.calendar.model.Month
@@ -156,7 +157,7 @@ class MainScreenViewModel(
             MainScreenEvent.RecordNewTaskBtnClicked -> onRecordNewTaskBtnClicked()
             is MainScreenEvent.NewTaskRecordingFinished -> onNewTaskRecordingFinished(event.recognizedRequest)
             MainScreenEvent.NewTaskRecordingProcessing -> onNewTaskRecordingProcessing()
-            is MainScreenEvent.NewTaskRecordingFailed -> onNewTaskRecordingFailed(event.messageCode, event.offerManualInput)
+            is MainScreenEvent.NewTaskRecordingFailed -> onNewTaskRecordingFailed(event.messageCode)
             MainScreenEvent.NewTaskRecordingDismissed -> onNewTaskRecordingDismissed()
             is MainScreenEvent.RecognizedTaskTextEdited -> onRecognizedTaskTextEdited(event.updatedText)
             MainScreenEvent.CreateNewTaskClicked -> onCreateNewTaskClicked()
@@ -387,11 +388,8 @@ class MainScreenViewModel(
             else it
         }
     }
-    private fun onNewTaskRecordingFailed(messageCode: Int, offerManualInput: Boolean) {
+    private fun onNewTaskRecordingFailed(messageCode: Int) {
         _state.update {
-            if (offerManualInput) return@update it.copy(
-                voiceInputState = VoiceInputState(RecordingState.RecordingFinished, manual = true, fallbackMessage = messageCode)
-            )
             it.copy(
                 voiceInputState = VoiceInputState(),
                 screenState = ScreenState.Result(ResultType.FAILURE, messageCode)
@@ -534,11 +532,11 @@ class MainScreenViewModel(
             }
             if (requestId != calendarRequestId.get()) return@launch
 
-            if (result != null && result.isSuccess()) {
-                val status = if (SystemClock.elapsedRealtime() - startedAt >= CALENDAR_SLOW_RESPONSE_MS) {
-                    CalendarLoadStatus.SLOW
-                } else {
-                    CalendarLoadStatus.LOADED
+            if (result != null && (result.isSuccess() || result.data != null)) {
+                val status = when {
+                    !result.isSuccess() -> CalendarLoadStatus.FAILED
+                    SystemClock.elapsedRealtime() - startedAt >= CALENDAR_SLOW_RESPONSE_MS -> CalendarLoadStatus.SLOW
+                    else -> CalendarLoadStatus.LOADED
                 }
                 // Rebuild fresh days: loading into the old mutable Month would duplicate tasks.
                 val refreshed = Month.byNumberAndYear(month.number, month.year) ?: month
@@ -633,7 +631,9 @@ class MainScreenViewModel(
                 if (result.isSuccess()) {
                     _state.update {
                         it.copy(screenState = ScreenState.Result(
-                            ResultType.SUCCESS, UiMessageCodes.taskCreatedSuccessfully
+                            ResultType.SUCCESS,
+                            if (result.code == ResponseCode.accepted) UiMessageCodes.taskSavedForSync
+                            else UiMessageCodes.taskCreatedSuccessfully
                         ), voiceInputState = VoiceInputState())
                     }
                     _state.value.currentMonth?.let { loadTasks(it) }

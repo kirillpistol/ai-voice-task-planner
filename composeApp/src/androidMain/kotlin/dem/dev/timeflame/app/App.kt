@@ -1,6 +1,9 @@
 package dem.dev.timeflame.app
 
 import android.app.Application
+import com.google.firebase.auth.FirebaseAuth
+import dem.dev.timeflame.data.repository.AccountCalendarRepository
+import dem.dev.timeflame.data.repository.AccountCalendarStore
 import dem.dev.timeflame.data.di.dataModules
 import dem.dev.timeflame.data.manager.FirebaseLocalAuthManager
 import dem.dev.timeflame.data.manager.OfflineSession
@@ -46,11 +49,17 @@ class App: Application() {
                 factory<AuthRepository> { FirebaseAuthRepository() }
                 single { OfflineSession(this@App) }
                 single { OfflineTaskRepository(this@App) }
+                single { AccountCalendarStore(this@App) }
+                single {
+                    val auth = FirebaseAuth.getInstance()
+                    AccountCalendarRepository(this@App,
+                        GenesisTaskRepository(get<HttpClient>(named("HttpClient")), auth), get()) { auth.currentUser?.uid }
+                }
                 factory<TaskRepository> {
                     SessionTaskRepository(
                         // Resolve the concrete guest store, not this TaskRepository factory again.
                         offline = get<OfflineTaskRepository>(),
-                        online = GenesisTaskRepository(get<HttpClient>(named("HttpClient")))
+                        online = get<AccountCalendarRepository>()
                     )
                 }
                 factory<UserRepository> { FirebaseUserRepository() }

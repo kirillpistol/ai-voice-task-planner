@@ -57,6 +57,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dem.dev.timeflame.R
 import dem.dev.timeflame.feature.calendar.model.Month
 import dem.dev.timeflame.feature.main.components.CalendarConnectionIndicator
+import dem.dev.timeflame.feature.main.components.validatedInternet
+import dem.dev.timeflame.data.repository.hasValidatedInternet
 import dem.dev.timeflame.feature.main.components.EditTaskBottomSheet
 import dem.dev.timeflame.feature.main.components.ProfilePopup
 import dem.dev.timeflame.feature.main.components.TaskItem
@@ -107,6 +109,11 @@ fun MainScreen(
             onFailure = { viewModel.onEvent(MainScreenEvent.NewTaskRecordingFailed(it, offerManualInput = offline)) }
         )
     }
+    val networkFlow = remember(context) { validatedInternet(context.applicationContext) }
+    val network by networkFlow.collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(network, offline) {
+        if (!offline && network == true) viewModel.onEvent(MainScreenEvent.RetryCalendarLoad)
+    }
     val startInAppSpeech: () -> Unit = {
         // A permission result may arrive after the user cancelled or changed tab.
         if (viewModel.state.value.voiceInputState.recordingState == RecordingState.Recording) {
@@ -156,7 +163,11 @@ fun MainScreen(
     LaunchedEffect(state.voiceInputState.recordingState) {
         when (state.voiceInputState.recordingState) {
             RecordingState.Recording -> {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                if (!offline && !hasValidatedInternet(context)) {
+                    viewModel.onEvent(MainScreenEvent.NewTaskRecordingFailed(
+                        UiMessageCodes.voiceOfflineTypeTask, offerManualInput = true
+                    ))
+                } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                     PackageManager.PERMISSION_GRANTED) {
                     startInAppSpeech()
                 } else {
@@ -238,10 +249,7 @@ private fun MainScreenView(
                                         offline = offline,
                                         loading = state.isCalendarLoading,
                                         status = state.calendarLoadStatus,
-                                        onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) },
-                                        onOpenOffline = if (!offline && canSwitchMode) {
-                                            { onCalendarModeChange(true) }
-                                        } else null
+                                        onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) }
                                     )
                                 }
                                 if (offline) {

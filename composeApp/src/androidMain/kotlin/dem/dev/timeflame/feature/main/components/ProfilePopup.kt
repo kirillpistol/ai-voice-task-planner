@@ -171,7 +171,7 @@ fun ProfilePopup(
                 }
                 if (onOpenOffline != null) {
                     androidx.compose.material.TextButton(onClick = onOpenOffline) {
-                        Text(stringResource(R.string.calendar_open_local))
+                        Text(stringResource(R.string.calendar_legacy_tasks))
                     }
                 }
 

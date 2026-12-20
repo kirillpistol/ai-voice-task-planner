@@ -35,26 +35,58 @@ import kotlinx.serialization.Serializable
 class GenesisTaskRepository internal constructor(
     private val httpClient: HttpClient,
     private val baseUrl: String,
+    private val scopedToken: (suspend (String) -> String)? = null,
     private val idToken: suspend () -> String
 ) : TaskRepository {
 
     constructor(httpClient: HttpClient, firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()) : this(
         httpClient,
         "https://api.pistolgenesis.ru/api/v2/tasks",
-        {
+        scopedToken = { expected ->
+            val user = firebaseAuth.currentUser?.takeIf { it.uid == expected } ?: error("Account changed")
+            user.getIdToken(false).awaitFirebaseTask().token ?: error("Missing Firebase ID token")
+        },
+        idToken = {
             val user = firebaseAuth.currentUser ?: error("Not signed in")
             user.getIdToken(false).awaitFirebaseTask().token ?: error("Missing Firebase ID token")
         }
     )
 
-    private suspend fun authHeader() = "Bearer ${idToken()}"
+    private suspend fun authHeader(owner: String? = null): String {
+        val token = if (owner == null || scopedToken == null) idToken() else scopedToken.invoke(owner)
+        return "Bearer $token"
+    }
+
+    internal suspend fun uploadOfflineTask(task: Task): Boolean {
+        val match = offlineId.matchEntire(task.id) ?: return false
+        val operation = match.groupValues.drop(1).joinToString("-")
+        return try {
+            val bearer = authHeader(task.userId)
+            val response = httpClient.put("$baseUrl/offline/$operation") {
+                header(HttpHeaders.Authorization, bearer)
+                contentType(ContentType.Application.Json)
+                setBody(ApiTaskInput(task.text, dueAt = Instant.ofEpochMilli(task.timestamp).toString(),
+                    completed = task.completed))
+            }
+            response.status.value == 200 && response.body<ApiOfflineReceipt>().id == task.id
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w("GenesisTasks", "Offline upload failed: ${error.javaClass.simpleName}")
+            false
+        }
+    }
+
+    private companion object {
+        val offlineId = Regex("sync-([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})")
+    }
 
     override suspend fun getTasksByUserIdInDiapason(
         userId: String,
         start: Long,
         end: Long
     ): Result<List<Task>> = try {
-        val bearer = authHeader()
+        val bearer = authHeader(userId)
         val response = httpClient.get(baseUrl) {
             header(HttpHeaders.Authorization, bearer)
             url { parameters.append("limit", "100") }
@@ -80,7 +112,7 @@ class GenesisTaskRepository internal constructor(
             createTaskRequestDto.currentDateTimeStr,
             DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
         ).atZone(ZoneId.systemDefault()).toInstant().toString()
-        val bearer = authHeader()
+        val bearer = authHeader(createTaskRequestDto.userId)
         val response = httpClient.post(baseUrl) {
             header(HttpHeaders.Authorization, bearer)
             contentType(ContentType.Application.Json)
@@ -99,7 +131,7 @@ class GenesisTaskRepository internal constructor(
     }
 
     override suspend fun updateTask(task: Task): Result<Unit> = try {
-        val bearer = authHeader()
+        val bearer = authHeader(task.userId)
         val response = httpClient.put("$baseUrl/${task.id}") {
             header(HttpHeaders.Authorization, bearer)
             contentType(ContentType.Application.Json)
@@ -119,8 +151,10 @@ class GenesisTaskRepository internal constructor(
         Result(ResponseCode.badRequest, null)
     }
 
-    override suspend fun deleteTask(taskId: String): Result<Unit> = try {
-        val bearer = authHeader()
+    override suspend fun deleteTask(taskId: String): Result<Unit> = deleteTaskForAccount(taskId, null)
+
+    internal suspend fun deleteTaskForAccount(taskId: String, owner: String?): Result<Unit> = try {
+        val bearer = authHeader(owner)
         val response = httpClient.delete("$baseUrl/$taskId") {
             header(HttpHeaders.Authorization, bearer)
         }
@@ -132,6 +166,9 @@ class GenesisTaskRepository internal constructor(
         Result(ResponseCode.badRequest, null)
     }
 }
+
+@Serializable
+private data class ApiOfflineReceipt(val id: String)
 
 @Serializable
 private data class ApiTaskInput(

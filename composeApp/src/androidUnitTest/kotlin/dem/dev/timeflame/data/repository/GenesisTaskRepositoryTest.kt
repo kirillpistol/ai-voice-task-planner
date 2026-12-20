@@ -1,6 +1,8 @@
 package dem.dev.timeflame.data.repository
 
 import dem.dev.timeflame.data.dto.CreateTaskRequestDto
+import dem.dev.timeflame.domain.model.Task
+import java.util.UUID
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -89,6 +91,40 @@ class GenesisTaskRepositoryTest {
             val result = repository.getTasksByUserIdInDiapason("test-user", 0, 1000)
             assertEquals(503, result.code)
             assertFalse(result.isSuccess())
+        } finally {
+            http.close()
+            engine.close()
+        }
+    }
+
+    @Test
+    fun offlineReplayKeepsTheSameIdAndRequiresMatchingAccountReceipt() = runBlocking {
+        val uuid = UUID.fromString("11111111-2222-4333-8444-555555555555")
+        val id = offlineTaskId(uuid)
+        var requests = 0
+        val engine = MockEngine { request ->
+            requests++
+            assertEquals(HttpMethod.Put, request.method)
+            assertEquals("/api/v2/tasks/offline/$uuid", request.url.encodedPath)
+            assertEquals("Bearer scoped-token", request.headers[HttpHeaders.Authorization])
+            assertEquals("Offline draft", parseBody(request.body).getValue("title").jsonPrimitive.content)
+            when (requests) {
+                1 -> respond("", HttpStatusCode.ServiceUnavailable)
+                2 -> respond("""{"id":"wrong-id"}""", HttpStatusCode.OK, jsonHeaders)
+                else -> respond("""{"id":"$id"}""", HttpStatusCode.OK, jsonHeaders)
+            }
+        }
+        val http = newClient(engine)
+        try {
+            val repository = GenesisTaskRepository(http, endpoint, scopedToken = { expected ->
+                assertEquals("owner", expected)
+                "scoped-token"
+            }) { error("Do not use an unscoped token") }
+            val draft = Task(id, "Offline draft", "owner", 0L, false, false)
+            assertFalse(repository.uploadOfflineTask(draft))
+            assertFalse(repository.uploadOfflineTask(draft))
+            assertTrue(repository.uploadOfflineTask(draft))
+            assertEquals(3, requests)
         } finally {
             http.close()
             engine.close()

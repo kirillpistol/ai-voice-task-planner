@@ -147,6 +147,9 @@
     <string name="genesis_nft_token_id">Token #%1$d</string>
     <string name="genesis_nft_random">Random coin</string>
     <string name="genesis_nft_preparing">Preparing coin…</string>
+    <string name="task_saved_for_sync">Saved on this device. It will sync when the server is reachable.</string>
+    <string name="voice_offline_type_task">You’re offline. You can type your task below.</string>
+    <string name="calendar_legacy_tasks">Tasks from the old local calendar</string>
     <string name="voice_offline_unavailable">Offline dictation is unavailable for this language or device. You can type your task below.</string>
     <string name="voice_network_failed">The recognition service or connection is unavailable. Check your internet and try recording again.</string>
     <string name="voice_no_speech">No speech was recognised. Tap the microphone and try again.</string>

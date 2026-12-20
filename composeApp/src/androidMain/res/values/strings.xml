@@ -146,6 +146,9 @@
     <string name="genesis_nft_token_id">Токен #%1$d</string>
     <string name="genesis_nft_random">Случайная монета</string>
     <string name="genesis_nft_preparing">Готовим монету…</string>
+    <string name="task_saved_for_sync">Задача сохранена на телефоне. Она синхронизируется, когда сервер будет доступен.</string>
+    <string name="voice_offline_type_task">Сейчас нет интернета. Введите задачу вручную.</string>
+    <string name="calendar_legacy_tasks">Задачи из старого локального календаря</string>
     <string name="voice_offline_unavailable">Офлайн-диктовка недоступна для этого языка или устройства. Введите задачу вручную.</string>
     <string name="voice_network_failed">Служба распознавания недоступна или нет соединения. Проверьте интернет и повторите запись.</string>
     <string name="voice_no_speech">Не удалось разобрать речь. Нажмите микрофон и повторите запись.</string>

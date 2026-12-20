@@ -44,4 +44,6 @@ object UiMessageCodes {
     const val trySignInOrResetPassword = 35
     const val passwordResetRequestFailed = 36
     const val voiceOfflineUnavailable = 37
+    const val taskSavedForSync = 38
+    const val voiceOfflineTypeTask = 39
 }

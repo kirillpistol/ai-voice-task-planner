@@ -23,7 +23,9 @@ fun MainNavHost(
     val scope = currentKoinScope()
     val offlineSession = scope.get<OfflineSession>()
     val localAuthManager = scope.get<LocalAuthManager>()
-    val initialScreen = remember { if (offlineSession.active) Screen.Main else Screen.Login }
+    val initialScreen = remember {
+        if (offlineSession.active || localAuthManager.getCurrentUser() != null) Screen.Main else Screen.Login
+    }
     NavHost(
         modifier = modifier,
         navController = navController,
