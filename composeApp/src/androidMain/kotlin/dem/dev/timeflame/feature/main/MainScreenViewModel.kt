@@ -453,24 +453,46 @@ class MainScreenViewModel(
 
     
     private fun onTaskStatusChangeClicked(task: Task) {
-        val updatedTask = task.copy(completed = !task.completed)
-        val currentMonthDaysUpdated = _state.value.copy().currentMonth?.days?.map {
-            val index = it.tasks.indexOf(task)
-            if (index == -1) return@map it
-            val newTasks = it.tasks.map { currTask ->
-                if (currTask.id == updatedTask.id) updatedTask
-                else currTask
-            }.toMutableList()
-
-            return@map it.copy(tasks = newTasks)
-        } ?: listOf()
-
-        _state.update {
-            it.copy(currentMonth = it.currentMonth?.copy(days = currentMonthDaysUpdated.toMutableList()))
+        if (_state.value.isSavingTask) return
+        _state.update { it.copy(isSavingTask = true) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val updatedTask = task.copy(completed = !task.completed)
+            try {
+                if (updateTaskUseCase(updatedTask).isSuccess()) {
+                    _state.update { old ->
+                        val month = old.currentMonth ?: return@update old
+                        val days = month.days.map { day ->
+                            day.copy(tasks = day.tasks.map {
+                                if (it.id == updatedTask.id) updatedTask else it
+                            }.toMutableList())
+                        }.toMutableList()
+                        val selected = days.getOrNull(old.selectedDayIndex) ?: old.selectedDay
+                        old.copy(currentMonth = month.copy(days = days), selectedDay = selected)
+                    }
+                    // Supersede any load that started before the write finished.
+                    _state.value.currentMonth?.let { loadTasks(it) }
+                } else {
+                    showTaskStatusSaveError()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("GenesisTasks", "Task status save failed: ${e.javaClass.simpleName}")
+                showTaskStatusSaveError()
+            } finally {
+                _state.update { it.copy(isSavingTask = false) }
+            }
         }
-
-        updateTaskStatus(updatedTask)
     }
+
+    private fun showTaskStatusSaveError() {
+        _state.update {
+            it.copy(screenState = ScreenState.Result(
+                ResultType.FAILURE, UiMessageCodes.gotAnErrorWhileCreatingTask
+            ))
+        }
+    }
+
     private fun onEditTaskBottomSheetDismissed() {
         if (!_state.value.isSavingTask) {
             _state.update { it.copy(selectedTaskToEdit = null) }
@@ -551,10 +573,6 @@ class MainScreenViewModel(
                 )
             }
         }
-    }
-
-    private fun updateTaskStatus(task: Task) = viewModelScope.launch(Dispatchers.IO) {
-        updateTaskUseCase(task)
     }
 
     private fun restoreCalendar() {
