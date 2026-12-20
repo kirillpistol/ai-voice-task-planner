@@ -144,6 +144,9 @@ class MainScreenViewModel(
             MainScreenEvent.MessageDialogDismissed -> onMessageDialogDismissed()
             is MainScreenEvent.SaveUpdatedTaskBtnClicked -> onSaveUpdatedTaskBtnClicked(event.updatedTask)
             MainScreenEvent.EditTaskBottomSheetDismissed -> onEditTaskBottomSheetDismissed()
+            MainScreenEvent.TypeNewTaskClicked -> _state.update {
+                it.copy(voiceInputState = VoiceInputState(RecordingState.RecordingFinished, manual = true))
+            }
             MainScreenEvent.RecordNewTaskBtnClicked -> onRecordNewTaskBtnClicked()
             is MainScreenEvent.NewTaskRecordingFinished -> onNewTaskRecordingFinished(event.recognizedRequest)
             MainScreenEvent.NewTaskRecordingProcessing -> onNewTaskRecordingProcessing()
@@ -615,6 +618,10 @@ class MainScreenViewModel(
 
 
     private fun loadCurrentUser() = localAuthManager.getCurrentUser()?.let {
+        if (it.id == dem.dev.timeflame.data.repository.OFFLINE_USER_ID) {
+            _state.update { state -> state.copy(currentUser = dem.dev.timeflame.domain.model.User(id = it.id, name = "", email = "")) }
+            return@let
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val result = userRepository.getUserById(it.id)
             if (result.isSuccess())

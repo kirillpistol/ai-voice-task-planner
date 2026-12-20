@@ -3,6 +3,9 @@ package dem.dev.timeflame.app
 import android.app.Application
 import dem.dev.timeflame.data.di.dataModules
 import dem.dev.timeflame.data.manager.FirebaseLocalAuthManager
+import dem.dev.timeflame.data.manager.OfflineSession
+import dem.dev.timeflame.data.repository.OfflineTaskRepository
+import dem.dev.timeflame.data.repository.SessionTaskRepository
 import dem.dev.timeflame.data.repository.FirebaseAuthRepository
 import dem.dev.timeflame.data.repository.GenesisTaskRepository
 import dem.dev.timeflame.data.repository.FirebaseUserRepository
@@ -41,9 +44,13 @@ class App: Application() {
             // Android uses Firebase Authentication; register after legacy shared bindings.
             modules(module {
                 factory<AuthRepository> { FirebaseAuthRepository() }
-                factory<TaskRepository> { GenesisTaskRepository(get<HttpClient>(named("HttpClient"))) }
+                single { OfflineSession(this@App) }
+                single { OfflineTaskRepository(this@App) }
+                factory<TaskRepository> {
+                    SessionTaskRepository(get(), GenesisTaskRepository(get<HttpClient>(named("HttpClient"))))
+                }
                 factory<UserRepository> { FirebaseUserRepository() }
-                factory<LocalAuthManager> { FirebaseLocalAuthManager(get()) }
+                factory<LocalAuthManager> { FirebaseLocalAuthManager(get(), get()) }
             })
         }
     }

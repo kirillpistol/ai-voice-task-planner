@@ -1,6 +1,9 @@
 package dem.dev.timeflame.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import dem.dev.timeflame.data.manager.OfflineSession
+import org.koin.compose.currentKoinScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -16,16 +19,25 @@ fun MainNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
+    val offlineSession = currentKoinScope().get<OfflineSession>()
+    val initialScreen = remember { if (offlineSession.active) Screen.Main else Screen.Login }
     NavHost(
         modifier = modifier,
         navController = navController,
-        startDestination = Screen.Login
+        startDestination = initialScreen
     ) {
         composable<Screen.Login> {
             LoginScreen(
                 modifier = Modifier,
                 navigateTo = {
                     navController.navigate(it)
+                },
+                onContinueOffline = {
+                    offlineSession.enter()
+                    navController.navigate(Screen.Main) {
+                        popUpTo<Screen.Login> { inclusive = true }
+                        launchSingleTop = true
+                    }
                 },
                 clearBackStack = {
                     navController.popBackStack()
@@ -50,6 +62,7 @@ fun MainNavHost(
         }
         composable<Screen.Main> {
             MainScreen(
+                offline = offlineSession.active,
                 navigateTo = {
                     navController.navigate(it)
                 },
