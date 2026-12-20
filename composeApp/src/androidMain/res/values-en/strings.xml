@@ -238,5 +238,15 @@
     <string name="robots_go2_title">Unitree Go2 EDU</string>
     <string name="robots_go2_summary">Reads voltage and current with the official SDK. Runs on a computer and includes a no-hardware demo.</string>
     <string name="robots_go2_tag">Read only · Hardware validation pending</string>
+    <string name="robots_go2_program_title">Read robot telemetry</string>
+    <string name="robots_group_go2">Unitree SDK2 · Go2 EDU</string>
+    <string name="robots_group_sim_title">Simulator examples</string>
+    <string name="robots_group_sim_subtitle">Demos that do not require a robot</string>
+    <string name="robots_expanded">Expanded</string>
+    <string name="robots_collapsed">Collapsed</string>
+    <string name="robots_go2_info">Quadruped robot. This program only reads power telemetry via the official SDK on a computer.</string>
+    <string name="robots_programs_title">Programs</string>
+    <string name="robots_go2_not_connected">Robot not connected</string>
+    <string name="robots_go2_demo_power">Demo data: %1$.1f V · %2$.1f A</string>
 </resources>
 

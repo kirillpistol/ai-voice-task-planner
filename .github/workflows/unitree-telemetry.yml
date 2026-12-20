@@ -5,6 +5,7 @@ on:
     paths:
       - 'robots/unitree/**'
       - 'composeApp/src/androidMain/assets/robot_programs/unitree_go2_telemetry.py'
+      - 'composeApp/src/androidMain/assets/robot_programs/unitree_go2_demo.json'
       - '.github/workflows/unitree-telemetry.yml'
   workflow_dispatch:
 permissions:

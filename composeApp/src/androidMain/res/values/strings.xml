@@ -237,4 +237,14 @@
     <string name="robots_go2_title">Unitree Go2 EDU</string>
     <string name="robots_go2_summary">Читает напряжение и ток через официальный SDK. Программа запускается на компьютере и имеет деморежим без робота.</string>
     <string name="robots_go2_tag">Только чтение · Проверка на роботе впереди</string>
+    <string name="robots_go2_program_title">Чтение телеметрии</string>
+    <string name="robots_group_go2">Unitree SDK2 · Go2 EDU</string>
+    <string name="robots_group_sim_title">Примеры для симулятора</string>
+    <string name="robots_group_sim_subtitle">Демо, для которых не нужен робот</string>
+    <string name="robots_expanded">Развёрнуто</string>
+    <string name="robots_collapsed">Свёрнуто</string>
+    <string name="robots_go2_info">Четвероногий робот. Программа только считывает данные питания через официальный SDK на компьютере.</string>
+    <string name="robots_programs_title">Готовые программы</string>
+    <string name="robots_go2_not_connected">Робот не подключён</string>
+    <string name="robots_go2_demo_power">Демоданные: %1$.1f В · %2$.1f А</string>
 </resources>

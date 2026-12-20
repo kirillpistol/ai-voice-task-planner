@@ -27,6 +27,8 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(payload["schema_version"], 1)
         self.assertEqual(payload["source"], "demo")
         self.assertEqual(payload["profile"], "unitree-go2-edu")
+        fixture = path.with_name("unitree_go2_demo.json")
+        self.assertEqual(payload, json.loads(fixture.read_text(encoding="utf-8")))
 
     def test_subscriber_reads_once_and_closes(self):
         sub = Mock()
