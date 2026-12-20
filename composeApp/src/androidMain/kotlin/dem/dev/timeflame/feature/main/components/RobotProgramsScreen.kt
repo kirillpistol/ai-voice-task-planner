@@ -80,12 +80,13 @@ private enum class RobotGroup(
 
 private enum class RobotCategory(
     @StringRes val title: Int,
-    @StringRes val emptyMessage: Int? = null,
+    @StringRes val subtitle: Int,
+    val silhouette: RobotSilhouette,
     val groups: List<RobotGroup> = emptyList()
 ) {
-    DOGS(R.string.robots_category_dogs, groups = RobotGroup.entries),
-    DRONES(R.string.robots_category_drones),
-    HUMANOIDS(R.string.robots_category_humanoids)
+    DOGS(R.string.robots_category_dogs, R.string.robots_visual_dogs, RobotSilhouette.DOG, RobotGroup.entries),
+    DRONES(R.string.robots_category_drones, R.string.robots_visual_drones, RobotSilhouette.DRONE),
+    HUMANOIDS(R.string.robots_category_humanoids, R.string.robots_visual_humanoids, RobotSilhouette.HUMANOID)
 }
 
 @Composable
@@ -96,7 +97,7 @@ internal fun RobotProgramsScreen(
 ) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    var expandedCategory by rememberSaveable { mutableStateOf<String?>(RobotCategory.DOGS.name) }
+    var expandedCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingFile by rememberSaveable { mutableStateOf<String?>(null) }
@@ -133,27 +134,14 @@ internal fun RobotProgramsScreen(
     ) {
         item {
             Text(stringResource(R.string.tab_robots), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.robots_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.robots_visual_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         for (category in RobotCategory.entries) {
             item(key = "category-" + category.name) {
                 val expanded = expandedCategory == category.name
-                val label = stringResource(if (expanded) R.string.robots_expanded else R.string.robots_collapsed)
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .semantics { stateDescription = label }
-                        .clickable(role = Role.Button) {
-                            expandedCategory = if (expanded) null else category.name
-                            expandedGroup = null
-                        }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(stringResource(category.title), style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
-                        modifier = Modifier.rotate(if (expanded) 180f else 0f))
+                RobotCategoryCard(category.title, category.subtitle, category.silhouette, expanded) {
+                    expandedCategory = if (expanded) null else category.name
+                    expandedGroup = null
                 }
             }
             if (expandedCategory == category.name) {
@@ -161,14 +149,6 @@ internal fun RobotProgramsScreen(
                     item(key = "drone-flight-summary") { DroneReportCard() }
                 } else if (category == RobotCategory.HUMANOIDS) {
                     item(key = "g1-diagnostics") { G1DiagnosticsCard(canOpenTaskDraft, onOpenTaskDraft) }
-                } else if (category.groups.isEmpty()) {
-                    item(key = "empty-" + category.name) {
-                        Text(
-                            text = stringResource(requireNotNull(category.emptyMessage)),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
-                        )
-                    }
                 }
                 items(category.groups, key = { "group-" + it.name }) { group ->
                     val expanded = expandedGroup == group.name
@@ -395,8 +375,14 @@ private fun DroneReportCard() {
             if (summary != null) {
                 Text(stringResource(if (summary.synthetic) R.string.robots_flight_demo else R.string.robots_flight_file),
                     style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(R.string.robots_flight_duration, summary.durationSeconds / 60, summary.durationSeconds % 60))
-                Text(stringResource(R.string.robots_flight_battery, summary.batteryStart, summary.batteryEnd))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RobotMetric(stringResource(R.string.robots_metric_duration),
+                        stringResource(R.string.robots_metric_duration_value, summary.durationSeconds / 60, summary.durationSeconds % 60),
+                        Modifier.weight(1f))
+                    RobotMetric(stringResource(R.string.robots_metric_flight_battery),
+                        stringResource(R.string.robots_metric_flight_battery_value, summary.batteryStart, summary.batteryEnd),
+                        Modifier.weight(1f))
+                }
                 Text(stringResource(R.string.robots_flight_warnings, summary.warningCount))
                 if (summary.warningCount > 0) Text(stringResource(R.string.robots_flight_review),
                     style = MaterialTheme.typography.bodySmall)

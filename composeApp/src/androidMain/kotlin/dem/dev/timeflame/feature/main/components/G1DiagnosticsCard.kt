@@ -16,6 +16,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -117,16 +119,35 @@ private fun G1ReportDetails(canOpenTaskDraft: Boolean, onOpenTaskDraft: (String)
         if (report != null) {
             Text(stringResource(if (report.synthetic) R.string.robots_flight_demo else R.string.robots_flight_file),
                 style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.robots_g1_power, report.batteryPercent, report.maxJointTemperatureC))
-            Text(stringResource(R.string.robots_flight_warnings, report.warningCount))
-            if (report.jointOvertemperatureReported) {
-                Text(stringResource(R.string.robots_g1_warning), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val draft = stringResource(
-                    if (report.synthetic) R.string.robots_g1_demo_task else R.string.robots_g1_review_task
-                )
-                TextButton(enabled = canOpenTaskDraft && !importing,
-                    onClick = { onOpenTaskDraft(draft) }) {
-                    Text(stringResource(R.string.robots_g1_task_button))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RobotMetric(stringResource(R.string.robots_metric_battery),
+                    stringResource(R.string.robots_metric_battery_value, report.batteryPercent), Modifier.weight(1f))
+                RobotMetric(stringResource(R.string.robots_metric_joint_temp),
+                    stringResource(R.string.robots_metric_temp_value, report.maxJointTemperatureC), Modifier.weight(1f))
+            }
+            if (report.warningCount == 0) {
+                Text(stringResource(R.string.robots_flight_warnings, 0), style = MaterialTheme.typography.bodySmall)
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.robots_flight_warnings, report.warningCount),
+                            style = MaterialTheme.typography.labelLarge)
+                        if (report.jointOvertemperatureReported) {
+                            Text(stringResource(R.string.robots_g1_warning), style = MaterialTheme.typography.bodyMedium)
+                            val draft = stringResource(
+                                if (report.synthetic) R.string.robots_g1_demo_task else R.string.robots_g1_review_task
+                            )
+                            OutlinedButton(enabled = canOpenTaskDraft && !importing,
+                                onClick = { onOpenTaskDraft(draft) }) {
+                                Text(stringResource(R.string.robots_g1_task_button))
+                            }
+                        }
+                    }
                 }
             }
         } else if (demoLoaded) {

@@ -276,4 +276,16 @@
     <string name="robots_g1_demo_task">Демо G1 EDU: проверить предупреждение о перегреве привода</string>
     <string name="robots_g1_review_task">G1 EDU: проверить предупреждение о перегреве привода</string>
     <string name="robots_g1_import_error">Выберите отчёт G1 EDU в формате GENESIS JSON до 4 КБ.</string>
+    <string name="robots_visual_intro">Офлайн-отчёты и демо. Выбери тип робота.</string>
+    <string name="robots_visual_dogs">Go2 EDU · Телеметрия</string>
+    <string name="robots_visual_drones">Послеполётные отчёты</string>
+    <string name="robots_visual_humanoids">G1 EDU · Диагностика</string>
+    <string name="robots_metric_duration">Время полёта</string>
+    <string name="robots_metric_duration_value">%1$d:%2$02d</string>
+    <string name="robots_metric_flight_battery">Заряд до → после</string>
+    <string name="robots_metric_flight_battery_value">%1$d%% → %2$d%%</string>
+    <string name="robots_metric_battery">Заряд</string>
+    <string name="robots_metric_battery_value">%1$d%%</string>
+    <string name="robots_metric_joint_temp">Макс. температура привода</string>
+    <string name="robots_metric_temp_value">%1$.1f °C</string>
 </resources>
