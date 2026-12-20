@@ -267,4 +267,13 @@
     <string name="robots_flight_warnings">Предупреждения: %1$d</string>
     <string name="robots_flight_review">Перед следующим полётом проверьте предупреждения в исходном журнале.</string>
     <string name="robots_flight_error">Выберите сводку GENESIS в формате JSON до 4 КБ. Сырые журналы не поддерживаются.</string>
+    <string name="robots_g1_title">Unitree G1 EDU</string>
+    <string name="robots_g1_subtitle">Диагностика · Только чтение</string>
+    <string name="robots_g1_info">Офлайн-отчёт. Робот не подключён, команды не отправляются.</string>
+    <string name="robots_g1_power">Заряд: %1$d%% · Макс. температура привода: %2$.1f °C</string>
+    <string name="robots_g1_warning">В отчёте отмечен перегрев привода.</string>
+    <string name="robots_g1_task_button">Открыть черновик задачи</string>
+    <string name="robots_g1_demo_task">Демо G1 EDU: проверить предупреждение о перегреве привода</string>
+    <string name="robots_g1_review_task">G1 EDU: проверить предупреждение о перегреве привода</string>
+    <string name="robots_g1_import_error">Выберите отчёт G1 EDU в формате GENESIS JSON до 4 КБ.</string>
 </resources>

@@ -151,6 +151,18 @@ class MainScreenViewModel(
             MainScreenEvent.MessageDialogDismissed -> onMessageDialogDismissed()
             is MainScreenEvent.SaveUpdatedTaskBtnClicked -> onSaveUpdatedTaskBtnClicked(event.updatedTask)
             MainScreenEvent.EditTaskBottomSheetDismissed -> onEditTaskBottomSheetDismissed()
+            is MainScreenEvent.OpenRobotTaskDraft -> _state.update { current ->
+                if (current.activeSection != MainSection.ROBOTS || current.isCreatingTask ||
+                    current.isSavingTask || current.selectedTaskToEdit != null ||
+                    current.voiceInputState.recordingState != RecordingState.Idle || event.text.isBlank()
+                ) current else current.copy(
+                    activeSection = MainSection.CALENDAR,
+                    profileContextMenuOpened = false,
+                    voiceInputState = VoiceInputState(
+                        RecordingState.RecordingFinished, currentRecognizedText = event.text.take(200), manual = true
+                    )
+                )
+            }
             MainScreenEvent.TypeNewTaskClicked -> _state.update {
                 it.copy(voiceInputState = VoiceInputState(RecordingState.RecordingFinished, manual = true))
             }

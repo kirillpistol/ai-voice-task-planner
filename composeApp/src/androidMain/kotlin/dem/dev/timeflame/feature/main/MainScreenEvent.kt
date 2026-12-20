@@ -29,6 +29,7 @@ sealed interface MainScreenEvent {
     data object MessageDialogDismissed: MainScreenEvent
     data class SaveUpdatedTaskBtnClicked(val updatedTask: Task): MainScreenEvent
     data object EditTaskBottomSheetDismissed: MainScreenEvent
+    data class OpenRobotTaskDraft(val text: String): MainScreenEvent
     data object TypeNewTaskClicked: MainScreenEvent
     data object RecordNewTaskBtnClicked: MainScreenEvent
     data class NewTaskRecordingFinished(val recognizedRequest: String): MainScreenEvent

@@ -282,7 +282,12 @@ private fun MainScreenView(
                             MainSection.SERVICES -> GenesisServicesWorkspace(
                                 modifier = Modifier.weight(1f)
                             )
-                            MainSection.ROBOTS -> RobotProgramsScreen(modifier = Modifier.weight(1f))
+                            MainSection.ROBOTS -> RobotProgramsScreen(
+                                modifier = Modifier.weight(1f),
+                                canOpenTaskDraft = canSwitchMode && state.selectedTaskToEdit == null &&
+                                    state.voiceInputState.recordingState == RecordingState.Idle,
+                                onOpenTaskDraft = { onEvent(MainScreenEvent.OpenRobotTaskDraft(it)) }
+                            )
                             MainSection.GENESIS -> GenesisReportsWorkspace(
                                 state = state,
                                 onEvent = onEvent,

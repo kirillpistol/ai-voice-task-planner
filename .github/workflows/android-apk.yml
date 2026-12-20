@@ -99,7 +99,7 @@ jobs:
           adb shell wm density 320
           apk="$(find composeApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$apk"
-          unzip -t "$apk" assets/robot_programs/companion_led_demo.py assets/robot_programs/companion_status_demo.py assets/robot_programs/unitree_go2_telemetry.py assets/robot_programs/unitree_go2_demo.json assets/robot_programs/drone_flight_demo.json
+          unzip -t "$apk" assets/robot_programs/companion_led_demo.py assets/robot_programs/companion_status_demo.py assets/robot_programs/unitree_go2_telemetry.py assets/robot_programs/unitree_go2_demo.json assets/robot_programs/drone_flight_demo.json assets/robot_programs/unitree_g1_edu_demo.json
           adb install "$apk"
           python3 tools/test_android_offline_persistence.py
 

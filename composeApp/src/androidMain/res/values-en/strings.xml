@@ -268,4 +268,13 @@
     <string name="robots_flight_warnings">Warnings: %1$d</string>
     <string name="robots_flight_review">Review the warnings in the original log before the next flight.</string>
     <string name="robots_flight_error">Choose a GENESIS JSON summary up to 4 KB. Raw logs are not supported.</string>
+    <string name="robots_g1_title">Unitree G1 EDU</string>
+    <string name="robots_g1_subtitle">Diagnostics · Read only</string>
+    <string name="robots_g1_info">Offline report. No robot connected. No commands are sent.</string>
+    <string name="robots_g1_power">Battery: %1$d%% · Max joint motor temperature: %2$.1f °C</string>
+    <string name="robots_g1_warning">The report flags joint motor overheating.</string>
+    <string name="robots_g1_task_button">Open task draft</string>
+    <string name="robots_g1_demo_task">G1 EDU demo: review joint motor overheating warning</string>
+    <string name="robots_g1_review_task">G1 EDU: review joint motor overheating warning</string>
+    <string name="robots_g1_import_error">Choose a G1 EDU report in GENESIS JSON format, up to 4 KB.</string>
 </resources>

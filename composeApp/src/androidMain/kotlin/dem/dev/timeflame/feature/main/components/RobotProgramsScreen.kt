@@ -85,11 +85,15 @@ private enum class RobotCategory(
 ) {
     DOGS(R.string.robots_category_dogs, groups = RobotGroup.entries),
     DRONES(R.string.robots_category_drones),
-    HUMANOIDS(R.string.robots_category_humanoids, R.string.robots_category_humanoids_empty)
+    HUMANOIDS(R.string.robots_category_humanoids)
 }
 
 @Composable
-internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
+internal fun RobotProgramsScreen(
+    modifier: Modifier = Modifier,
+    canOpenTaskDraft: Boolean,
+    onOpenTaskDraft: (String) -> Unit
+) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var expandedCategory by rememberSaveable { mutableStateOf<String?>(RobotCategory.DOGS.name) }
@@ -155,6 +159,8 @@ internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
             if (expandedCategory == category.name) {
                 if (category == RobotCategory.DRONES) {
                     item(key = "drone-flight-summary") { DroneReportCard() }
+                } else if (category == RobotCategory.HUMANOIDS) {
+                    item(key = "g1-diagnostics") { G1DiagnosticsCard(canOpenTaskDraft, onOpenTaskDraft) }
                 } else if (category.groups.isEmpty()) {
                     item(key = "empty-" + category.name) {
                         Text(
