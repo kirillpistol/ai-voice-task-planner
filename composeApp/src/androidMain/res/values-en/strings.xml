@@ -251,7 +251,6 @@
     <string name="robots_category_dogs">Robot dogs</string>
     <string name="robots_category_drones">Drones</string>
     <string name="robots_category_humanoids">Humanoid robots</string>
-    <string name="robots_category_drones_empty">No programs for civilian drones yet.</string>
     <string name="robots_category_humanoids_empty">No programs for humanoid robots yet.</string>
     <string name="robots_go2_import">Open JSON report</string>
     <string name="robots_go2_restore_demo">Restore demo</string>
@@ -260,5 +259,13 @@
     <string name="robots_go2_imported_power">File readings: %1$.1f V · %2$.1f A</string>
     <string name="robots_go2_import_time">Time reported by file: %1$s</string>
     <string name="robots_go2_import_no_time">No measurement time in file.</string>
+    <string name="robots_flight_title">Post-flight report</string>
+    <string name="robots_flight_info">Works offline. Reads reports without connecting to a drone.</string>
+    <string name="robots_flight_demo">Demo data</string>
+    <string name="robots_flight_file">File data · Unverified</string>
+    <string name="robots_flight_duration">Duration: %1$d min %2$d sec</string>
+    <string name="robots_flight_battery">Battery: %1$d%% → %2$d%%</string>
+    <string name="robots_flight_warnings">Warnings: %1$d</string>
+    <string name="robots_flight_review">Review the warnings in the original log before the next flight.</string>
+    <string name="robots_flight_error">Choose a GENESIS JSON summary up to 4 KB. Raw logs are not supported.</string>
 </resources>
-

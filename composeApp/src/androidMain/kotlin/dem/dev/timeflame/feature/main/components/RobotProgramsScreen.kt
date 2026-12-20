@@ -46,7 +46,8 @@ import androidx.compose.ui.unit.dp
 import dem.dev.timeflame.R
 import java.io.IOException
 import dem.dev.timeflame.feature.main.state.Go2Snapshot
-import dem.dev.timeflame.feature.main.state.readGo2Report
+import dem.dev.timeflame.feature.main.state.DroneFlightSummary
+import dem.dev.timeflame.feature.main.state.readRobotReport
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -83,7 +84,7 @@ private enum class RobotCategory(
     val groups: List<RobotGroup> = emptyList()
 ) {
     DOGS(R.string.robots_category_dogs, groups = RobotGroup.entries),
-    DRONES(R.string.robots_category_drones, R.string.robots_category_drones_empty),
+    DRONES(R.string.robots_category_drones),
     HUMANOIDS(R.string.robots_category_humanoids, R.string.robots_category_humanoids_empty)
 }
 
@@ -152,7 +153,9 @@ internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
                 }
             }
             if (expandedCategory == category.name) {
-                if (category.groups.isEmpty()) {
+                if (category == RobotCategory.DRONES) {
+                    item(key = "drone-flight-summary") { DroneReportCard() }
+                } else if (category.groups.isEmpty()) {
                     item(key = "empty-" + category.name) {
                         Text(
                             text = stringResource(requireNotNull(category.emptyMessage)),
@@ -268,7 +271,7 @@ private fun Go2DemoStatus() {
             scope.launch {
                 val json = withContext(Dispatchers.IO) {
                     try {
-                        context.contentResolver.openInputStream(uri)?.use { readGo2Report(it) }
+                        context.contentResolver.openInputStream(uri)?.use { readRobotReport(it) }
                     } catch (_: IOException) {
                         null
                     } catch (_: SecurityException) {
@@ -285,7 +288,7 @@ private fun Go2DemoStatus() {
         demo = withContext(Dispatchers.IO) {
             try {
                 context.assets.open("robot_programs/unitree_go2_demo.json")
-                    .use { readGo2Report(it) }?.let { Go2Snapshot.parse(it) }?.takeIf { it.synthetic }
+                    .use { readRobotReport(it) }?.let { Go2Snapshot.parse(it) }?.takeIf { it.synthetic }
             } catch (_: IOException) {
                 null
             }
@@ -334,5 +337,78 @@ private fun Go2DemoStatus() {
         }
         if (importError) Text(stringResource(R.string.robots_go2_import_error),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable
+private fun DroneReportCard() {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var demo by remember { mutableStateOf<DroneFlightSummary?>(null) }
+    var demoLoaded by remember { mutableStateOf(false) }
+    var importedJson by rememberSaveable { mutableStateOf<String?>(null) }
+    val imported = remember(importedJson) { importedJson?.let { DroneFlightSummary.parse(it) } }
+    var importing by remember { mutableStateOf(false) }
+    var failed by rememberSaveable { mutableStateOf(false) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            importing = true
+            failed = false
+            scope.launch {
+                val json = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { readRobotReport(it) }
+                    } catch (_: IOException) {
+                        null
+                    } catch (_: SecurityException) {
+                        null
+                    }
+                }
+                if (json != null && DroneFlightSummary.parse(json) != null) importedJson = json
+                else failed = true
+                importing = false
+            }
+        }
+    }
+    LaunchedEffect(context) {
+        demo = withContext(Dispatchers.IO) {
+            try {
+                context.assets.open("robot_programs/drone_flight_demo.json")
+                    .use { readRobotReport(it) }?.let { DroneFlightSummary.parse(it) }?.takeIf { it.synthetic }
+            } catch (_: IOException) {
+                null
+            }
+        }
+        demoLoaded = true
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.robots_flight_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.robots_flight_info), style = MaterialTheme.typography.bodySmall)
+            val summary = imported ?: demo
+            if (summary != null) {
+                Text(stringResource(if (summary.synthetic) R.string.robots_flight_demo else R.string.robots_flight_file),
+                    style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.robots_flight_duration, summary.durationSeconds / 60, summary.durationSeconds % 60))
+                Text(stringResource(R.string.robots_flight_battery, summary.batteryStart, summary.batteryEnd))
+                Text(stringResource(R.string.robots_flight_warnings, summary.warningCount))
+                if (summary.warningCount > 0) Text(stringResource(R.string.robots_flight_review),
+                    style = MaterialTheme.typography.bodySmall)
+            } else if (demoLoaded) {
+                Text(stringResource(R.string.robots_read_failed), style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedButton(enabled = !importing, onClick = {
+                try {
+                    importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    failed = true
+                }
+            }) { Text(stringResource(R.string.robots_go2_import)) }
+            if (imported != null) TextButton(onClick = { importedJson = null; failed = false }) {
+                Text(stringResource(R.string.robots_go2_restore_demo))
+            }
+            if (failed) Text(stringResource(R.string.robots_flight_error),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
     }
 }

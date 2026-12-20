@@ -1,7 +1,7 @@
 package dem.dev.timeflame.feature.main
 
 import dem.dev.timeflame.feature.main.state.Go2Snapshot
-import dem.dev.timeflame.feature.main.state.readGo2Report
+import dem.dev.timeflame.feature.main.state.readRobotReport
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -23,7 +23,7 @@ class Go2SnapshotTest {
         assertNull(Go2Snapshot.parse(demo.replace("\"demo\"", "\"live\"")))
         assertNull(Go2Snapshot.parse(demo.replace("28.1", "1e999")))
         assertNull(Go2Snapshot.parse("{}"))
-        assertNull(readGo2Report(ByteArray(4097).inputStream()))
-        assertEquals(demo, readGo2Report(demo.byteInputStream()))
+        assertNull(readRobotReport(ByteArray(4097).inputStream()))
+        assertEquals(demo, readRobotReport(demo.byteInputStream()))
     }
 }

@@ -11,17 +11,17 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-private const val MAX_REPORT_BYTES = 4096
+internal const val MAX_ROBOT_REPORT_BYTES = 4096
 
 /** Read a bounded report; documents are treated as data only. */
-internal fun readGo2Report(input: InputStream): String? {
+internal fun readRobotReport(input: InputStream): String? {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(1024)
     while (true) {
         val count = input.read(buffer)
         if (count < 0) break
         if (count == 0) return null
-        if (count > MAX_REPORT_BYTES - output.size()) return null
+        if (count > MAX_ROBOT_REPORT_BYTES - output.size()) return null
         output.write(buffer, 0, count)
     }
     return output.toByteArray().decodeToString().removePrefix("\uFEFF")
@@ -35,7 +35,7 @@ internal data class Go2Snapshot(
 ) {
     companion object {
         fun parse(json: String): Go2Snapshot? {
-            if (json.length > MAX_REPORT_BYTES) return null
+            if (json.length > MAX_ROBOT_REPORT_BYTES) return null
             return try {
                 val payload = Json.parseToJsonElement(json).jsonObject
                 if (payload["schema_version"]?.jsonPrimitive?.intOrNull != 1 ||
