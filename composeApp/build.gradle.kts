@@ -54,6 +54,10 @@ kotlin {
             implementation(libs.junit)
             implementation(libs.ktor.client.mock)
         }
+        androidInstrumentedTest.dependencies {
+            implementation(libs.junit)
+            implementation("androidx.test:runner:1.7.0")
+        }
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
@@ -82,6 +86,7 @@ android {
 
     defaultConfig {
         applicationId = "dem.dev.genesis"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
