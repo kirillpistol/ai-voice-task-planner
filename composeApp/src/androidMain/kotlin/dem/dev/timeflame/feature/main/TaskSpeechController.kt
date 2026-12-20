@@ -2,6 +2,7 @@ package dem.dev.timeflame.feature.main
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,13 +12,15 @@ import android.speech.SpeechRecognizer
 import android.util.Log
 import dem.dev.timeflame.util.state.UiMessageCodes
 
-internal fun voiceErrorMessage(error: Int): Int = when (error) {
+internal fun voiceErrorMessage(error: Int, onDeviceOnly: Boolean = false): Int = when (error) {
     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> UiMessageCodes.voicePermissionDenied
     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-    SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> UiMessageCodes.voiceNetworkFailed
+    SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->
+        if (onDeviceOnly) UiMessageCodes.voiceOfflineUnavailable else UiMessageCodes.voiceNetworkFailed
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> UiMessageCodes.voiceNoSpeech
     SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> UiMessageCodes.voiceBusy
-    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> UiMessageCodes.voiceLanguageUnavailable
+    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+        if (onDeviceOnly) UiMessageCodes.voiceOfflineUnavailable else UiMessageCodes.voiceLanguageUnavailable
     SpeechRecognizer.ERROR_AUDIO -> UiMessageCodes.voiceAudioFailed
     else -> UiMessageCodes.voiceRecognitionFailed
 }
@@ -34,15 +37,25 @@ internal class TaskSpeechController(
     private var recognizer: SpeechRecognizer? = null
     private var watchdog: Runnable? = null
 
-    fun start(language: String) {
+    fun start(language: String, onDeviceOnly: Boolean) {
         cancel()
         val session = gate.open()
         try {
-            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-                fail(session, UiMessageCodes.voiceUnavailable)
-                return
+            val current = if (onDeviceOnly) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                    !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+                ) {
+                    fail(session, UiMessageCodes.voiceOfflineUnavailable)
+                    return
+                }
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            } else {
+                if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+                    fail(session, UiMessageCodes.voiceUnavailable)
+                    return
+                }
+                SpeechRecognizer.createSpeechRecognizer(context)
             }
-            val current = SpeechRecognizer.createSpeechRecognizer(context)
             recognizer = current
             current.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
@@ -60,7 +73,7 @@ internal class TaskSpeechController(
                     if (!gate.accepts(session)) return
                     // Diagnostics contain the error code, never audio or recognized text.
                     Log.w("GenesisVoice", "Recognition error=$error")
-                    fail(session, voiceErrorMessage(error))
+                    fail(session, voiceErrorMessage(error, onDeviceOnly))
                 }
                 override fun onResults(results: Bundle?) {
                     if (!gate.accepts(session)) return
@@ -87,7 +100,7 @@ internal class TaskSpeechController(
             fail(session, UiMessageCodes.voicePermissionDenied)
         } catch (e: Exception) {
             Log.w("GenesisVoice", "Recognition startup failed: ${e.javaClass.simpleName}")
-            fail(session, UiMessageCodes.voiceRecognitionFailed)
+            fail(session, if (onDeviceOnly) UiMessageCodes.voiceOfflineUnavailable else UiMessageCodes.voiceRecognitionFailed)
         }
     }
 

@@ -147,6 +147,7 @@
     <string name="genesis_nft_token_id">Token #%1$d</string>
     <string name="genesis_nft_random">Random coin</string>
     <string name="genesis_nft_preparing">Preparing coin…</string>
+    <string name="voice_offline_unavailable">Offline dictation is unavailable for this language or device. You can type your task below.</string>
     <string name="voice_network_failed">The recognition service or connection is unavailable. Check your internet and try recording again.</string>
     <string name="voice_no_speech">No speech was recognised. Tap the microphone and try again.</string>
     <string name="voice_busy">The recognition service is busy. Wait a moment and try again.</string>

@@ -156,7 +156,7 @@ class MainScreenViewModel(
             MainScreenEvent.RecordNewTaskBtnClicked -> onRecordNewTaskBtnClicked()
             is MainScreenEvent.NewTaskRecordingFinished -> onNewTaskRecordingFinished(event.recognizedRequest)
             MainScreenEvent.NewTaskRecordingProcessing -> onNewTaskRecordingProcessing()
-            is MainScreenEvent.NewTaskRecordingFailed -> onNewTaskRecordingFailed(event.messageCode)
+            is MainScreenEvent.NewTaskRecordingFailed -> onNewTaskRecordingFailed(event.messageCode, event.offerManualInput)
             MainScreenEvent.NewTaskRecordingDismissed -> onNewTaskRecordingDismissed()
             is MainScreenEvent.RecognizedTaskTextEdited -> onRecognizedTaskTextEdited(event.updatedText)
             MainScreenEvent.CreateNewTaskClicked -> onCreateNewTaskClicked()
@@ -387,8 +387,11 @@ class MainScreenViewModel(
             else it
         }
     }
-    private fun onNewTaskRecordingFailed(messageCode: Int) {
+    private fun onNewTaskRecordingFailed(messageCode: Int, offerManualInput: Boolean) {
         _state.update {
+            if (offerManualInput) return@update it.copy(
+                voiceInputState = VoiceInputState(RecordingState.RecordingFinished, manual = true, fallbackMessage = messageCode)
+            )
             it.copy(
                 voiceInputState = VoiceInputState(),
                 screenState = ScreenState.Result(ResultType.FAILURE, messageCode)

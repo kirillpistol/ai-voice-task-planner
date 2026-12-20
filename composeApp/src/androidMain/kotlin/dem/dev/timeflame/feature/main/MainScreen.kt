@@ -99,18 +99,18 @@ fun MainScreen(
     val viewModel = androidKoinViewModel<MainScreenViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val speechController = remember(context, viewModel) {
+    val speechController = remember(context, viewModel, offline) {
         TaskSpeechController(
             context = context,
             onProcessing = { viewModel.onEvent(MainScreenEvent.NewTaskRecordingProcessing) },
             onRecognized = { viewModel.onEvent(MainScreenEvent.NewTaskRecordingFinished(it)) },
-            onFailure = { viewModel.onEvent(MainScreenEvent.NewTaskRecordingFailed(it)) }
+            onFailure = { viewModel.onEvent(MainScreenEvent.NewTaskRecordingFailed(it, offerManualInput = offline)) }
         )
     }
     val startInAppSpeech: () -> Unit = {
         // A permission result may arrive after the user cancelled or changed tab.
         if (viewModel.state.value.voiceInputState.recordingState == RecordingState.Recording) {
-            speechController.start(UiLanguageHelper.getGoogleVoiceRecognitionLanguage(context))
+            speechController.start(UiLanguageHelper.getGoogleVoiceRecognitionLanguage(context), onDeviceOnly = offline)
         }
     }
     val microphonePermissionLauncher = rememberLauncherForActivityResult(
@@ -118,7 +118,7 @@ fun MainScreen(
     ) { granted ->
         if (viewModel.state.value.voiceInputState.recordingState == RecordingState.Recording) {
             if (granted) startInAppSpeech()
-            else viewModel.onEvent(MainScreenEvent.NewTaskRecordingFailed(UiMessageCodes.voicePermissionDenied))
+            else viewModel.onEvent(MainScreenEvent.NewTaskRecordingFailed(UiMessageCodes.voicePermissionDenied, offerManualInput = offline))
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -607,7 +607,12 @@ private fun NewTaskRecordSection(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (!state.voiceInputState.manual) Text(
+                    val fallbackMessage = state.voiceInputState.fallbackMessage
+                    if (fallbackMessage != null) Text(
+                        text = getMessage(fallbackMessage),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ) else if (!state.voiceInputState.manual) Text(
                         text = stringResource(R.string.voice_review_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

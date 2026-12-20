@@ -35,6 +35,7 @@ fun getMessage(messageCode: Int?): String {
         UiMessageCodes.voiceUnavailable -> stringResource(R.string.voice_unavailable)
         UiMessageCodes.voiceRecognitionFailed -> stringResource(R.string.voice_recognition_failed)
         UiMessageCodes.gotErrorDeletingTask -> stringResource(R.string.error_deleting_task)
+        UiMessageCodes.voiceOfflineUnavailable -> stringResource(R.string.voice_offline_unavailable)
         UiMessageCodes.voiceNetworkFailed -> stringResource(R.string.voice_network_failed)
         UiMessageCodes.voiceNoSpeech -> stringResource(R.string.voice_no_speech)
         UiMessageCodes.voiceBusy -> stringResource(R.string.voice_busy)
