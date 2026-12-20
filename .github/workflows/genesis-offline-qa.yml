@@ -16,12 +16,12 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch and verify debug APK from build 153
+      - name: Fetch and verify debug APK from build 155
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17347816336/zip" > apk.zip
-          echo 'b9283569c8d1cdf1c3d329d2c4a4b8dc0a8ffbf78e230adb693df5b10b60cce5  apk.zip' | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17350543565/zip" > apk.zip
+          echo '481a0fb9747501c8e5bd90ba16503d2c6027fe866b4f53ba5a2709f6213a91c2  apk.zip' | sha256sum -c
           unzip -p apk.zip composeApp-debug.apk > genesis-debug.apk
           test -s genesis-debug.apk
       - name: Prepare offline emulator
