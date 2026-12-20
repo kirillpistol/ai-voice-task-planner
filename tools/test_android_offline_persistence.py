@@ -81,9 +81,10 @@ def main():
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap(wait_node("enabled create button", lambda n: n.get("enabled") == "true"
                   and matches(n, "Create task", "Создать задачу")))
-    # Observe the persisted task row, not a transient and locale-dependent toast.
-    wait_node("saved task in calendar", lambda n: n.get("class") != "android.widget.EditText"
-              and matches(n, TITLE))
+    # The success screen can cover the calendar until the app is relaunched.
+    wait_node("save confirmation or task row", lambda n:
+              matches(n, "Task created!", "Задача создана!") or
+              (n.get("class") != "android.widget.EditText" and matches(n, TITLE)))
 
     old_pid = adb("shell", "pidof", PACKAGE)
     assert old_pid
