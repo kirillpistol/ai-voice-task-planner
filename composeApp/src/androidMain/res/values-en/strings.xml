@@ -204,5 +204,13 @@
     <string name="continue_offline">Continue without an account</string>
     <string name="offline_calendar_label">Offline calendar · tasks stay on this device</string>
     <string name="type_task">Type a task</string>
+    <string name="calendar_connection_ok">Connected to GENESIS</string>
+    <string name="calendar_connection_checking">Checking connection to GENESIS…</string>
+    <string name="calendar_connection_slow">GENESIS is responding slowly</string>
+    <string name="calendar_no_internet">No internet connection</string>
+    <string name="calendar_server_load_failed">Internet is available, but tasks didn’t load</string>
+    <string name="calendar_connection_unknown">Could not load tasks</string>
+    <string name="calendar_local_load_failed">Could not load tasks stored on this device</string>
+    <string name="calendar_connection_retry">Retry</string>
 </resources>
 

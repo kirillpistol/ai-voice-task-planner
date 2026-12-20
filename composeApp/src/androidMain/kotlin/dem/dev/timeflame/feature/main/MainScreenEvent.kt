@@ -21,6 +21,7 @@ sealed interface MainScreenEvent {
     data object NextMonthBtnClicked: MainScreenEvent
     data object PreviousMonthBtnClicked: MainScreenEvent
     data object CalendarViewSwitch: MainScreenEvent
+    data object RetryCalendarLoad: MainScreenEvent
     data class CalendarDayClicked(val calendarDayIndex: Int): MainScreenEvent
     data class EditTaskClicked(val task: Task): MainScreenEvent
     data class DeleteTaskClicked(val task: Task): MainScreenEvent

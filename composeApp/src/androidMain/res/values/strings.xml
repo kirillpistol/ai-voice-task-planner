@@ -203,4 +203,12 @@
     <string name="continue_offline">Продолжить без аккаунта</string>
     <string name="offline_calendar_label">Офлайн-календарь · задачи хранятся на устройстве</string>
     <string name="type_task">Ввести задачу</string>
+    <string name="calendar_connection_ok">Связь с GENESIS есть</string>
+    <string name="calendar_connection_checking">Проверяем связь с GENESIS…</string>
+    <string name="calendar_connection_slow">GENESIS отвечает медленно</string>
+    <string name="calendar_no_internet">Нет доступного интернета</string>
+    <string name="calendar_server_load_failed">Интернет есть, но задачи не загрузились</string>
+    <string name="calendar_connection_unknown">Не удалось загрузить задачи</string>
+    <string name="calendar_local_load_failed">Не удалось прочитать задачи на устройстве</string>
+    <string name="calendar_connection_retry">Повторить</string>
 </resources>

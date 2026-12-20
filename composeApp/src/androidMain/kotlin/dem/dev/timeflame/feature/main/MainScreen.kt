@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dem.dev.timeflame.R
 import dem.dev.timeflame.feature.calendar.model.Month
+import dem.dev.timeflame.feature.main.components.CalendarConnectionIndicator
 import dem.dev.timeflame.feature.main.components.EditTaskBottomSheet
 import dem.dev.timeflame.feature.main.components.ProfilePopup
 import dem.dev.timeflame.feature.main.components.TaskItem
@@ -229,10 +230,12 @@ private fun MainScreenView(
                         when (state.activeSection) {
                             MainSection.CALENDAR -> {
                                 Header()
-                                if (offline) {
-                                    Text(stringResource(R.string.offline_calendar_label),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                CalendarConnectionIndicator(
+                                    offline = offline,
+                                    loading = state.isCalendarLoading,
+                                    status = state.calendarLoadStatus,
+                                    onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) }
+                                )
                                 CalendarSection(
                                     modifier = Modifier.padding(top = 18.dp),
                                     state = state,
