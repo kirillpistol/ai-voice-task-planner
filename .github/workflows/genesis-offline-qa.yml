@@ -44,7 +44,16 @@ jobs:
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd genesis-ci -no-window -no-audio -no-snapshot \
             -gpu swiftshader_indirect -no-boot-anim > emulator.log 2>&1 &
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then tail -100 emulator.log; fi; adb emu kill || true' EXIT
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              adb logcat -b crash -d -t 200 || true
+              tail -100 emulator.log || true
+            fi
+            adb emu kill || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           test -x "$ANDROID_HOME/platform-tools/adb"
           python3 - <<'PY'
