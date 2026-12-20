@@ -229,13 +229,18 @@ private fun MainScreenView(
                     ) {
                         when (state.activeSection) {
                             MainSection.CALENDAR -> {
-                                Header()
-                                CalendarConnectionIndicator(
-                                    offline = offline,
-                                    loading = state.isCalendarLoading,
-                                    status = state.calendarLoadStatus,
-                                    onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) }
-                                )
+                                Header {
+                                    CalendarConnectionIndicator(
+                                        offline = offline,
+                                        loading = state.isCalendarLoading,
+                                        status = state.calendarLoadStatus,
+                                        onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) }
+                                    )
+                                }
+                                if (offline) {
+                                    Text(stringResource(R.string.offline_calendar_label),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 CalendarSection(
                                     modifier = Modifier.padding(top = 18.dp),
                                     state = state,
@@ -336,12 +341,13 @@ private fun MainScreenView(
 
 @Composable
 private fun Header(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    connectionIndicator: @Composable () -> Unit = {}
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth(0.9f)
-            .padding(top = 10.dp),
+            .padding(top = 10.dp, end = 42.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -362,6 +368,7 @@ private fun Header(
                 }
             }
         )
+        connectionIndicator()
     }
 }
 

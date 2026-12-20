@@ -1,14 +1,22 @@
 package dem.dev.timeflame.feature.main.components
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.Text
-import androidx.compose.material.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,8 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -70,13 +78,7 @@ internal fun CalendarConnectionIndicator(
     status: CalendarLoadStatus,
     onRetry: () -> Unit
 ) {
-    if (offline && status != CalendarLoadStatus.FAILED) {
-        Text(
-            text = stringResource(R.string.offline_calendar_label),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        return
-    }
+    if (offline && status != CalendarLoadStatus.FAILED) return
 
     val networkValidated: Boolean? = if (offline) {
         null
@@ -99,27 +101,54 @@ internal fun CalendarConnectionIndicator(
         offline -> R.string.calendar_local_load_failed
         networkValidated == false -> R.string.calendar_no_internet
         loading && waitingTooLong -> R.string.calendar_connection_slow
-        loading -> R.string.calendar_connection_checking
+        loading -> null
         status == CalendarLoadStatus.FAILED && networkValidated == true -> R.string.calendar_server_load_failed
         status == CalendarLoadStatus.FAILED -> R.string.calendar_connection_unknown
         status == CalendarLoadStatus.SLOW -> R.string.calendar_connection_slow
-        status == CalendarLoadStatus.LOADED -> R.string.calendar_connection_ok
-        else -> R.string.calendar_connection_checking
+        else -> null
+    } ?: return
+
+    val slow = label == R.string.calendar_connection_slow
+    var expanded by remember { mutableStateOf(false) }
+    var dimmed by remember { mutableStateOf(false) }
+    LaunchedEffect(slow) {
+        dimmed = false
+        if (slow && ValueAnimator.areAnimatorsEnabled()) {
+            while (true) {
+                delay(850)
+                dimmed = !dimmed
+            }
+        }
     }
-    val canRetry = status == CalendarLoadStatus.FAILED || networkValidated == false
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(label),
-            modifier = Modifier.weight(1f, fill = false),
-            color = if (canRetry) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-        )
-        if (canRetry) {
-            TextButton(onClick = onRetry, enabled = !loading) {
+    val opacity by animateFloatAsState(
+        targetValue = if (slow && dimmed) 0.65f else 1f,
+        animationSpec = tween(700),
+        label = "connection indicator"
+    )
+    val amber = if (isSystemInDarkTheme()) Color(0xFFFFC46B) else Color(0xFF805100)
+    val color = if (slow) amber else MaterialTheme.colorScheme.error
+    val reason = stringResource(label)
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = reason,
+                tint = color.copy(alpha = opacity)
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text(
+                text = reason,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            DropdownMenuItem(
+                enabled = !loading,
+                onClick = {
+                    expanded = false
+                    onRetry()
+                }
+            ) {
                 Text(stringResource(R.string.calendar_connection_retry))
             }
         }
