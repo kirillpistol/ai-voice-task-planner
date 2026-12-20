@@ -3,6 +3,7 @@ package dem.dev.timeflame.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dem.dev.timeflame.data.manager.OfflineSession
+import dem.dev.timeflame.domain.manager.LocalAuthManager
 import org.koin.compose.currentKoinScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -19,7 +20,9 @@ fun MainNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
-    val offlineSession = currentKoinScope().get<OfflineSession>()
+    val scope = currentKoinScope()
+    val offlineSession = scope.get<OfflineSession>()
+    val localAuthManager = scope.get<LocalAuthManager>()
     val initialScreen = remember { if (offlineSession.active) Screen.Main else Screen.Login }
     NavHost(
         modifier = modifier,
@@ -63,6 +66,22 @@ fun MainNavHost(
         composable<Screen.Main> {
             MainScreen(
                 offline = offlineSession.active,
+                onCalendarModeChange = { useOffline ->
+                    // Keep Firebase signed in; only change which calendar is active.
+                    if (useOffline != offlineSession.active) {
+                        if (useOffline) offlineSession.enter() else offlineSession.exit()
+                        val destination = if (useOffline || localAuthManager.getCurrentUser() != null) {
+                            Screen.Main
+                        } else {
+                            Screen.Login
+                        }
+                        // A new entry gives the new mode its own view model and empty transient UI state.
+                        navController.navigate(destination) {
+                            popUpTo<Screen.Main> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 navigateTo = {
                     navController.navigate(it)
                 },

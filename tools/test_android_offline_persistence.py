@@ -94,7 +94,15 @@ def main():
     start()
     wait_node("persisted task after force-stop", lambda n: matches(n, TITLE))
     assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
-    print("Guest calendar persisted a manually entered task after force-stop in airplane mode.")
+    tap(wait_node("return to account", lambda n: matches(
+        n, "Back to account calendar", "К календарю аккаунта"
+    )))
+    tap(wait_node("guest sign-in after returning to login", lambda n: matches(
+        n, "Continue without an account", "Продолжить без аккаунта"
+    )))
+    wait_node("persisted task after calendar mode round trip", lambda n: matches(n, TITLE))
+    assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
+    print("Guest calendar task survived force-stop and a calendar mode round trip in airplane mode.")
 
 
 if __name__ == "__main__":

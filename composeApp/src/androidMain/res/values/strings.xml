@@ -214,4 +214,6 @@
     <string name="auth_network_unavailable">Не удалось связаться со службой входа. Проверьте подключение и повторите.</string>
     <string name="auth_try_sign_in_or_reset">Не удалось создать аккаунт. Попробуйте войти или сбросить пароль.</string>
     <string name="auth_reset_failed">Не удалось запросить ссылку для сброса. Попробуйте ещё раз.</string>
+    <string name="calendar_open_local">Открыть локальный календарь</string>
+    <string name="calendar_open_account">К календарю аккаунта</string>
 </resources>

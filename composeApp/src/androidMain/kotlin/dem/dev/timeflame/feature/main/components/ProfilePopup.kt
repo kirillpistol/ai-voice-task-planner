@@ -68,6 +68,7 @@ fun ProfilePopup(
     user: User,
     darkModeEnabled: Boolean,
     onLogoutClicked: () -> Unit,
+    onOpenOffline: (() -> Unit)? = null,
     onDarkModeSwitchClicked: (Boolean) -> Unit
 ) {
     var isSettingsOpen by remember { mutableStateOf(false) }
@@ -167,6 +168,11 @@ fun ProfilePopup(
 
                 if (isSettingsOpen) {
                     SettingsSection(darkModeEnabled = darkModeEnabled, onDarkModeSwitchClicked = onDarkModeSwitchClicked)
+                }
+                if (onOpenOffline != null) {
+                    androidx.compose.material.TextButton(onClick = onOpenOffline) {
+                        Text(stringResource(R.string.calendar_open_local))
+                    }
                 }
 
                 Row(

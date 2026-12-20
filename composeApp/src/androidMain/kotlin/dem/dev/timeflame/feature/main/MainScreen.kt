@@ -91,6 +91,7 @@ import dem.dev.timeflame.util.theme.DarkModeHelper
 @Composable
 fun MainScreen(
     offline: Boolean = false,
+    onCalendarModeChange: (Boolean) -> Unit = {},
     navigateTo: (Screen) -> Unit,
     popBackStack: () -> Unit
 ) {
@@ -144,8 +145,8 @@ fun MainScreen(
 
     // ActivityResult launchers become registered after composition. Launching directly
     // from the composable body can crash on Android 13+ when Main is first shown.
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    LaunchedEffect(offline) {
+        if (!offline && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notificationsPermissionRequestLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -177,6 +178,7 @@ fun MainScreen(
     MainScreenView(
         state = state,
         offline = offline,
+        onCalendarModeChange = onCalendarModeChange,
         onEvent = viewModel::onEvent
     )
 }
@@ -187,9 +189,11 @@ private fun MainScreenView(
     modifier: Modifier = Modifier,
     state: MainScreenState = MainScreenState(),
     offline: Boolean = false,
+    onCalendarModeChange: (Boolean) -> Unit = {},
     onEvent: (MainScreenEvent) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState()
+    val canSwitchMode = !state.isCreatingTask && !state.isSavingTask
 
     val isDarkModeEnabled = DarkModeHelper.isDarkModeEnabled()
     val isSystemInDarkMode = isSystemInDarkTheme()
@@ -234,12 +238,19 @@ private fun MainScreenView(
                                         offline = offline,
                                         loading = state.isCalendarLoading,
                                         status = state.calendarLoadStatus,
-                                        onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) }
+                                        onRetry = { onEvent(MainScreenEvent.RetryCalendarLoad) },
+                                        onOpenOffline = if (!offline && canSwitchMode) {
+                                            { onCalendarModeChange(true) }
+                                        } else null
                                     )
                                 }
                                 if (offline) {
                                     Text(stringResource(R.string.offline_calendar_label),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    androidx.compose.material.TextButton(
+                                        onClick = { onCalendarModeChange(false) },
+                                        enabled = canSwitchMode
+                                    ) { Text(stringResource(R.string.calendar_open_account)) }
                                 }
                                 CalendarSection(
                                     modifier = Modifier.padding(top = 18.dp),
@@ -295,6 +306,9 @@ private fun MainScreenView(
                                 user = state.currentUser,
                                 darkModeEnabled = darkModeEnabled,
                                 onLogoutClicked = { onEvent(MainScreenEvent.LogoutBtnClicked) },
+                                onOpenOffline = if (!offline && canSwitchMode) {
+                                    { onCalendarModeChange(true) }
+                                } else null,
                                 onDarkModeSwitchClicked = { darkModeEnabled = it }
                             )
                         }

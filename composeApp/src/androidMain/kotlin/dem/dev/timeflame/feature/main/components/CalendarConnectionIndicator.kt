@@ -80,7 +80,8 @@ internal fun CalendarConnectionIndicator(
     offline: Boolean,
     loading: Boolean,
     status: CalendarLoadStatus,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onOpenOffline: (() -> Unit)? = null
 ) {
     if (offline && status != CalendarLoadStatus.FAILED) return
 
@@ -171,6 +172,14 @@ internal fun CalendarConnectionIndicator(
                 }
             ) {
                 Text(stringResource(R.string.calendar_connection_retry))
+            }
+            if (onOpenOffline != null) {
+                DropdownMenuItem(onClick = {
+                    expanded = false
+                    onOpenOffline()
+                }) {
+                    Text(stringResource(R.string.calendar_open_local))
+                }
             }
         }
     }

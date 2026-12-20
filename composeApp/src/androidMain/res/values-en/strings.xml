@@ -215,5 +215,7 @@
     <string name="auth_network_unavailable">Couldn’t reach the sign-in service. Check your connection and try again.</string>
     <string name="auth_try_sign_in_or_reset">Couldn’t create the account. Try signing in or resetting your password.</string>
     <string name="auth_reset_failed">Couldn’t request a reset link. Try again.</string>
+    <string name="calendar_open_local">Open local calendar</string>
+    <string name="calendar_open_account">Back to account calendar</string>
 </resources>
 
