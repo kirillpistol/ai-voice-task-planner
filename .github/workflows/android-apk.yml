@@ -9,6 +9,7 @@ on:
       - 'composeApp/**'
       - 'shared/**'
       - 'gradle/**'
+      - 'tools/test_android_offline_persistence.py'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
@@ -54,3 +55,29 @@ jobs:
           path: composeApp/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare offline emulator
+        if: github.ref_name == 'release/android-offline'
+        run: |
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+          "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
+          AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name avdmanager -type f | sort -V | tail -1)"
+          echo no | "$AVDMANAGER" create avd --force -n genesis-ci -k "system-images;android-35;google_apis;x86_64"
+      - name: Verify guest calendar persistence on Android
+        if: github.ref_name == 'release/android-offline'
+        timeout-minutes: 10
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd genesis-ci -no-window -no-audio -no-snapshot \
+            -gpu swiftshader_indirect -no-boot-anim > emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 150 adb wait-for-device
+          timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q "^1"; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 320
+          apk="$(find composeApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$apk"
+          adb install "$apk"
+          python3 tools/test_android_offline_persistence.py
