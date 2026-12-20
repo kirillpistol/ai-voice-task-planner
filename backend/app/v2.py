@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
 from typing import Optional
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from firebase_admin import auth as firebase_auth
 import firebase_admin
+from google.api_core.exceptions import AlreadyExists
 from google.cloud import firestore
 from pydantic import BaseModel, Field
 
@@ -63,6 +64,33 @@ def create_task(task: TaskInput, uid: str = Depends(current_uid), db=Depends(dat
     payload["created_at"] = datetime.now(timezone.utc).isoformat()
     task_collection(uid, db).document(task_id).set(payload)
     return TaskOutput(id=task_id, **task.model_dump())
+
+
+class OfflineTaskReceipt(BaseModel):
+    id: str
+
+
+@router.put("/tasks/offline/{operation_id}", response_model=OfflineTaskReceipt)
+def sync_offline_task(operation_id: UUID, task: TaskInput,
+                      uid: str = Depends(current_uid), db=Depends(database)):
+    """Create one task per client operation. Replays never overwrite or restore it."""
+    task_id = f"sync-{operation_id.hex}"
+    user_ref = db.collection("users").document(uid)
+    receipt_ref = user_ref.collection("task_create_receipts").document(operation_id.hex)
+    task_ref = task_collection(uid, db).document(task_id)
+    payload = task.model_dump(mode="json")
+    payload["created_at"] = datetime.now(timezone.utc).isoformat()
+    batch = db.batch()
+    # Both preconditioned creates commit atomically, even when requests race.
+    batch.create(receipt_ref, {"task_id": task_id})
+    batch.create(task_ref, payload)
+    try:
+        batch.commit()
+    except AlreadyExists:
+        receipt = receipt_ref.get()
+        if not receipt.exists or receipt.to_dict().get("task_id") != task_id:
+            raise HTTPException(status_code=409, detail="Offline task ID conflict")
+    return OfflineTaskReceipt(id=task_id)
 
 
 @router.get("/tasks", response_model=list[TaskOutput])
