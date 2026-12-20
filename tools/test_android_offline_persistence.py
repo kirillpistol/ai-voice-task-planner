@@ -62,6 +62,9 @@ def main():
     adb("shell", "svc", "wifi", "disable")
     adb("shell", "svc", "data", "disable")
     assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
+    # Scope the smoke test to storage; never change permissions on a real device.
+    if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 33:
+        adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     start()
     tap(wait_node("guest sign-in", lambda n: matches(
         n, "Continue without an account", "Продолжить без аккаунта"
