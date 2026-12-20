@@ -42,10 +42,12 @@ import kotlinx.coroutines.withContext
 private enum class DemoProgram(
     val file: String,
     @StringRes val title: Int,
-    @StringRes val summary: Int
+    @StringRes val summary: Int,
+    @StringRes val compatibility: Int = R.string.robots_demo_tag
 ) {
     LIGHTS("companion_led_demo.py", R.string.robots_lights_title, R.string.robots_lights_summary),
-    STATUS("companion_status_demo.py", R.string.robots_status_title, R.string.robots_status_summary);
+    STATUS("companion_status_demo.py", R.string.robots_status_title, R.string.robots_status_summary),
+    GO2("unitree_go2_telemetry.py", R.string.robots_go2_title, R.string.robots_go2_summary, R.string.robots_go2_tag);
 
     val asset: String get() = "robot_programs/$file"
 }
@@ -96,7 +98,7 @@ internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(program.title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(program.summary), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.robots_demo_tag), style = MaterialTheme.typography.labelSmall,
+                    Text(stringResource(program.compatibility), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { preview = program.file }) {

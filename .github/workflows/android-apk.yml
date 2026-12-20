@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/android-apk.yml'
       - 'composeApp/**'
+      - 'robots/unitree/**'
       - 'shared/**'
       - 'gradle/**'
       - 'tools/test_android_offline_persistence.py'
@@ -42,6 +43,7 @@ jobs:
           set -o pipefail
           python3 composeApp/src/androidMain/assets/robot_programs/companion_led_demo.py | grep -Fx '2: simulated LED = greeting'
           python3 composeApp/src/androidMain/assets/robot_programs/companion_status_demo.py | grep -Fx 'mode=resting synthetic_battery=80%'
+          python3 -m unittest discover -s robots/unitree
       - name: Test and build debug APK
         run: bash ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleDebug :composeApp:bundleRelease --stacktrace
       - name: Prepare offline emulator
@@ -97,7 +99,7 @@ jobs:
           adb shell wm density 320
           apk="$(find composeApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$apk"
-          unzip -t "$apk" assets/robot_programs/companion_led_demo.py assets/robot_programs/companion_status_demo.py
+          unzip -t "$apk" assets/robot_programs/companion_led_demo.py assets/robot_programs/companion_status_demo.py assets/robot_programs/unitree_go2_telemetry.py
           adb install "$apk"
           python3 tools/test_android_offline_persistence.py
 

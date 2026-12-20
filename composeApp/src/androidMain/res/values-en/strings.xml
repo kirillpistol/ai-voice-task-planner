@@ -222,7 +222,7 @@
     <string name="calendar_open_local">Open local calendar</string>
     <string name="calendar_open_account">Back to account calendar</string>
     <string name="tab_robots">Robots</string>
-    <string name="robots_intro">Ready-to-use simulator examples. The app does not connect to a robot or execute code.</string>
+    <string name="robots_intro">Program catalog. GENESIS previews and saves code but does not execute it or connect to a robot.</string>
     <string name="robots_lights_title">LED routine</string>
     <string name="robots_lights_summary">Shows three simulated LED states.</string>
     <string name="robots_status_title">Companion status</string>
@@ -235,5 +235,8 @@
     <string name="robots_loading">Loading code…</string>
     <string name="robots_read_failed">Could not open this example.</string>
     <string name="robots_close">Close</string>
+    <string name="robots_go2_title">Unitree Go2 EDU</string>
+    <string name="robots_go2_summary">Reads voltage and current with the official SDK. Runs on a computer and includes a no-hardware demo.</string>
+    <string name="robots_go2_tag">Read only · Hardware validation pending</string>
 </resources>
 
