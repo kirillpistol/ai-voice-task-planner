@@ -104,19 +104,27 @@ jobs:
           python3 tools/test_android_offline_persistence.py
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
-          bash ./gradlew :composeApp:connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=dem.dev.timeflame.data.repository.AccountCalendarStoreDeviceTest --stacktrace
+          # Install the test APK built alongside the target APK. Re-running Gradle
+          # from the emulator-specific ANDROID_USER_HOME can change the debug key.
+          test_apk="$(find composeApp/build/outputs/apk/androidTest/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$test_apk"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          app_cert="$("$signer" verify --print-certs "$apk" | grep 'certificate SHA-256 digest:')"
+          test_cert="$("$signer" verify --print-certs "$test_apk" | grep 'certificate SHA-256 digest:')"
+          test -n "$app_cert" && test "$app_cert" = "$test_cert"
+          adb install "$test_apk"
+          adb shell am instrument -w -r \
+            -e class dem.dev.timeflame.data.repository.AccountCalendarStoreDeviceTest \
+            dem.dev.genesis.test/androidx.test.runner.AndroidJUnitRunner | tee account-calendar-test.log
           python3 - <<'PY'
           from pathlib import Path
-          import xml.etree.ElementTree as ET
+          import re
+          log = Path("account-calendar-test.log").read_text()
           expected = {"pendingDraftSurvivesReopenAndIsIsolatedByAccount",
                       "refreshAndAcknowledgementPreserveSingleEntry"}
-          found = set()
-          for f in Path("composeApp/build/outputs/androidTest-results").rglob("TEST-*.xml"):
-              for case in ET.parse(f).iter("testcase"):
-                  if case.get("classname", "").endswith(".AccountCalendarStoreDeviceTest") and not list(case):
-                      found.add(case.get("name"))
-          assert expected <= found, f"Missing passing account store tests: {expected - found}"
+          found = set(re.findall(r"^INSTRUMENTATION_STATUS: test=(\w+)$", log, re.M))
+          assert expected <= found, f"Missing account store tests: {expected - found}"
+          assert re.search(r"^OK \(2 tests\)$", log, re.M), "Account store tests did not pass"
           PY
 
       - name: Upload debug APK
