@@ -14,10 +14,6 @@ jobs:
   verify-existing-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    env:
-      ANDROID_USER_HOME: ${{ runner.temp }}/genesis-android
-      ANDROID_EMULATOR_HOME: ${{ runner.temp }}/genesis-android
-      ANDROID_AVD_HOME: ${{ runner.temp }}/genesis-android/avd
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and verify debug APK from build 153
@@ -30,6 +26,10 @@ jobs:
           test -s genesis-debug.apk
       - name: Prepare offline emulator
         run: |
+          export ANDROID_USER_HOME="$RUNNER_TEMP/genesis-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          printf '%s\n' "ANDROID_USER_HOME=$ANDROID_USER_HOME" "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME"
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
