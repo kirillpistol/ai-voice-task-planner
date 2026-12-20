@@ -52,6 +52,7 @@ kotlin {
         }
         androidUnitTest.dependencies {
             implementation(libs.junit)
+            implementation(libs.ktor.client.mock)
         }
         commonMain.dependencies {
             implementation(compose.runtime)

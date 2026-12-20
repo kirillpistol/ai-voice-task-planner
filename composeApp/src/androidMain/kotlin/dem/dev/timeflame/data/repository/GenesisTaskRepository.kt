@@ -26,24 +26,28 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Android API v2 integration; Firebase owns identity and refreshes ID tokens. */
-class GenesisTaskRepository(
+class GenesisTaskRepository internal constructor(
     private val httpClient: HttpClient,
-    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val baseUrl: String,
+    private val idToken: suspend () -> String
 ) : TaskRepository {
 
-    private val baseUrl = "https://api.pistolgenesis.ru/api/v2/tasks"
+    constructor(httpClient: HttpClient, firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()) : this(
+        httpClient,
+        "https://api.pistolgenesis.ru/api/v2/tasks",
+        {
+            val user = firebaseAuth.currentUser ?: error("Not signed in")
+            user.getIdToken(false).awaitFirebaseTask().token ?: error("Missing Firebase ID token")
+        }
+    )
 
-    private suspend fun authHeader(): String {
-        val firebaseUser = firebaseAuth.currentUser ?: error("Not signed in")
-        val token = firebaseUser.getIdToken(false).awaitFirebaseTask().token
-            ?: error("Missing Firebase ID token")
-        return "Bearer $token"
-    }
+    private suspend fun authHeader() = "Bearer ${idToken()}"
 
     override suspend fun getTasksByUserIdInDiapason(
         userId: String,
@@ -64,6 +68,8 @@ class GenesisTaskRepository(
                 .filter { it.timestamp in start..end }
             Result(ResponseCode.ok, tasks)
         }
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: Exception) {
         Log.w("GenesisTasks", "Task loading failed: ${error.javaClass.simpleName}")
         Result(ResponseCode.badRequest, null)
@@ -85,6 +91,8 @@ class GenesisTaskRepository(
         } else {
             Result(ResponseCode.created, response.body<ApiTask>().toTask(createTaskRequestDto.userId))
         }
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: Exception) {
         Log.w("GenesisTasks", "Task creation failed: ${error.javaClass.simpleName}")
         Result(ResponseCode.badRequest, null)
@@ -104,6 +112,8 @@ class GenesisTaskRepository(
             )
         }
         Result(if (response.status.value == 200) ResponseCode.ok else response.status.value, null)
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: Exception) {
         Log.w("GenesisTasks", "Task update failed: ${error.javaClass.simpleName}")
         Result(ResponseCode.badRequest, null)
@@ -115,6 +125,8 @@ class GenesisTaskRepository(
             header(HttpHeaders.Authorization, bearer)
         }
         Result(if (response.status.value == 204) ResponseCode.updated else response.status.value, null)
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: Exception) {
         Log.w("GenesisTasks", "Task deletion failed: ${error.javaClass.simpleName}")
         Result(ResponseCode.badRequest, null)
