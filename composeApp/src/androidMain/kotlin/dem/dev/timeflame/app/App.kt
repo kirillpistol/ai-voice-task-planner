@@ -47,7 +47,11 @@ class App: Application() {
                 single { OfflineSession(this@App) }
                 single { OfflineTaskRepository(this@App) }
                 factory<TaskRepository> {
-                    SessionTaskRepository(get(), GenesisTaskRepository(get<HttpClient>(named("HttpClient"))))
+                    SessionTaskRepository(
+                        // Resolve the concrete guest store, not this TaskRepository factory again.
+                        offline = get<OfflineTaskRepository>(),
+                        online = GenesisTaskRepository(get<HttpClient>(named("HttpClient")))
+                    )
                 }
                 factory<UserRepository> { FirebaseUserRepository() }
                 factory<LocalAuthManager> { FirebaseLocalAuthManager(get(), get()) }
