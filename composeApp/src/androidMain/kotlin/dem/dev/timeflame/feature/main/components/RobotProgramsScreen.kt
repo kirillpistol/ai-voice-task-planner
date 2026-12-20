@@ -45,8 +45,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dem.dev.timeflame.R
 import java.io.IOException
-import org.json.JSONException
-import org.json.JSONObject
+import dem.dev.timeflame.feature.main.state.Go2Snapshot
+import dem.dev.timeflame.feature.main.state.readGo2Report
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -248,43 +251,88 @@ internal fun RobotProgramsScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private data class DemoPower(val volts: Double, val amps: Double)
-
 @Composable
 private fun Go2DemoStatus() {
     val context = LocalContext.current.applicationContext
-    var power by remember { mutableStateOf<DemoPower?>(null) }
-    var done by remember { mutableStateOf(false) }
-    LaunchedEffect(context) {
-        power = withContext(Dispatchers.IO) {
-            try {
-                context.assets.open("robot_programs/unitree_go2_demo.json").bufferedReader().use {
-                    val snapshot = JSONObject(it.readText())
-                    require(snapshot.getInt("schema_version") == 1 &&
-                        snapshot.getString("profile") == "unitree-go2-edu" &&
-                        snapshot.getString("source") == "demo")
-                    val values = snapshot.getJSONObject("power")
-                    val voltage = values.getDouble("voltage_v")
-                    val current = values.getDouble("current_a")
-                    require(voltage.isFinite() && voltage >= 0.0 && current.isFinite())
-                    DemoPower(voltage, current)
+    val scope = rememberCoroutineScope()
+    var demo by remember { mutableStateOf<Go2Snapshot?>(null) }
+    var demoRead by remember { mutableStateOf(false) }
+    var importedJson by rememberSaveable { mutableStateOf<String?>(null) }
+    val imported = remember(importedJson) { importedJson?.let { Go2Snapshot.parse(it) } }
+    var importError by rememberSaveable { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            importing = true
+            importError = false
+            scope.launch {
+                val json = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { readGo2Report(it) }
+                    } catch (_: IOException) {
+                        null
+                    } catch (_: SecurityException) {
+                        null
+                    }
                 }
+                if (json != null && Go2Snapshot.parse(json) != null) importedJson = json
+                else importError = true
+                importing = false
+            }
+        }
+    }
+    LaunchedEffect(context) {
+        demo = withContext(Dispatchers.IO) {
+            try {
+                context.assets.open("robot_programs/unitree_go2_demo.json")
+                    .use { readGo2Report(it) }?.let { Go2Snapshot.parse(it) }?.takeIf { it.synthetic }
             } catch (_: IOException) {
-                null
-            } catch (_: JSONException) {
-                null
-            } catch (_: IllegalArgumentException) {
                 null
             }
         }
-        done = true
+        demoRead = true
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.robots_go2_not_connected), style = MaterialTheme.typography.labelLarge)
-        power?.let {
-            Text(stringResource(R.string.robots_go2_demo_power, it.volts, it.amps),
+        val snapshot = imported ?: demo
+        if (snapshot != null) {
+            val label = when {
+                imported == null -> R.string.robots_go2_demo_power
+                snapshot.synthetic -> R.string.robots_go2_imported_demo
+                else -> R.string.robots_go2_imported_power
+            }
+            Text(stringResource(label, snapshot.volts, snapshot.amps),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } ?: Text(stringResource(if (done) R.string.robots_read_failed else R.string.robots_loading),
-            style = MaterialTheme.typography.bodySmall)
+            if (imported != null && !snapshot.synthetic) {
+                val captured = snapshot.capturedAt?.let {
+                    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(it)
+                }
+                Text(
+                    if (captured != null) stringResource(R.string.robots_go2_import_time, captured)
+                    else stringResource(R.string.robots_go2_import_no_time),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        } else {
+            Text(stringResource(if (demoRead) R.string.robots_read_failed else R.string.robots_loading),
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                enabled = !importing,
+                onClick = {
+                    try {
+                        importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        importError = true
+                    }
+                }
+            ) { Text(stringResource(R.string.robots_go2_import)) }
+            if (imported != null) TextButton(onClick = { importedJson = null; importError = false }) {
+                Text(stringResource(R.string.robots_go2_restore_demo))
+            }
+        }
+        if (importError) Text(stringResource(R.string.robots_go2_import_error),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }

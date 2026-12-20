@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 import json
 import math
 import re
@@ -27,7 +28,9 @@ def read_once(subscriber, timeout):
         sample = subscriber.Read(timeout)
         if sample is None:
             raise TimeoutError("No Go2 telemetry received before the timeout")
-        return telemetry(sample, "device")
+        result = telemetry(sample, "device")
+        result["captured_at"] = datetime.now(timezone.utc).isoformat()
+        return result
     finally:
         subscriber.Close()
 

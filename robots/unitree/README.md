@@ -8,9 +8,10 @@ The downloadable Python program is [unitree_go2_telemetry.py](../../composeApp/s
 
 - Run `python3 unitree_go2_telemetry.py --demo` on a computer to see synthetic output without hardware, cloud, or SDK.
 - Device mode: use an authorized Go2 EDU on its local network and install the [official Unitree Python SDK2](https://github.com/unitreerobotics/unitree_sdk2_python) on the connected computer. Follow [Unitree's developer setup](https://support.unitree.com/home/en/developer/Quick_start), then run `python3 unitree_go2_telemetry.py --interface YOUR_INTERFACE`. The app exports the script; Android does not run it.
+- To test phone display without a network bridge: write a JSON report to a file (for example `python3 unitree_go2_telemetry.py --demo > go2-demo.json`, or run in device mode on authorized hardware and save its standard output). Transfer the file to your phone, open **Robots → Robot dogs → Unitree Go2 EDU → Open JSON report**, and select it. GENESIS displays a static report, not a verified live connection.
 - Device compatibility is pending validation on a physical Go2 EDU. The local demo and the mocked subscriber are not hardware certification.
 
-The JSON output has `schema_version`, `profile`, `source` (`demo` or `device`), and `power` with volt and ampere fields. A future paired GENESIS companion can consume this format without bundling the SDK into Android. It should report stale/offline states and never execute arbitrary downloaded scripts.
+The JSON output has `schema_version`, `profile`, `source` (`demo` or `device`), and `power` with volt and ampere fields. Device reports also include the capture time in UTC. A future paired GENESIS companion can consume this format without bundling the SDK into Android. It should report stale/offline states and never execute arbitrary downloaded scripts.
 
 ## Proposed support matrix
 

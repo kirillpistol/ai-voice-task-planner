@@ -252,4 +252,11 @@
     <string name="robots_category_humanoids">Гуманоидные роботы</string>
     <string name="robots_category_drones_empty">Программ для гражданских дронов пока нет.</string>
     <string name="robots_category_humanoids_empty">Программ для гуманоидных роботов пока нет.</string>
+    <string name="robots_go2_import">Открыть отчёт JSON</string>
+    <string name="robots_go2_restore_demo">Вернуть демо</string>
+    <string name="robots_go2_import_error">Не удалось прочитать отчёт Go2 EDU. Выберите JSON до 4 КБ.</string>
+    <string name="robots_go2_imported_demo">Импортированное демо: %1$.1f В · %2$.1f А</string>
+    <string name="robots_go2_imported_power">Показания из файла: %1$.1f В · %2$.1f А</string>
+    <string name="robots_go2_import_time">Время по файлу: %1$s</string>
+    <string name="robots_go2_import_no_time">В файле нет времени измерения.</string>
 </resources>

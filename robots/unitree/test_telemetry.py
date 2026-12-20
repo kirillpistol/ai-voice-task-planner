@@ -1,4 +1,5 @@
 from contextlib import redirect_stdout
+from datetime import datetime
 import importlib.util
 import io
 import json
@@ -33,7 +34,9 @@ class TelemetryTest(unittest.TestCase):
     def test_subscriber_reads_once_and_closes(self):
         sub = Mock()
         sub.Read.return_value = SimpleNamespace(power_v=28, power_a=-0.1)
-        self.assertEqual(pilot.read_once(sub, 1)["power"], {"voltage_v": 28.0, "current_a": -0.1})
+        snapshot = pilot.read_once(sub, 1)
+        self.assertEqual(snapshot["power"], {"voltage_v": 28.0, "current_a": -0.1})
+        self.assertIsNotNone(datetime.fromisoformat(snapshot["captured_at"]).tzinfo)
         sub.Init.assert_called_once_with()
         sub.Read.assert_called_once_with(1)
         sub.Close.assert_called_once_with()
