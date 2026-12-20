@@ -169,7 +169,6 @@ private fun FieldsSection(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = state.email.value,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
@@ -190,7 +189,6 @@ private fun FieldsSection(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth().padding(top = 15.dp),
             value = state.password.value,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
